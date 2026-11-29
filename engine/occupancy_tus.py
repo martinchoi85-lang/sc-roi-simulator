@@ -21,8 +21,9 @@ def resample_10m_to_15m_conservative(arr_10m: np.ndarray) -> np.ndarray:
     return arr_5m.reshape(-1, 3).mean(axis=1)
 
 
-# Discrete appliance event simulation constants (v2)
+# Discrete appliance event simulation constants (v2 / v3)
 COOKING_ANNUAL_KWH_BY_OCC = {1: 250.0, 2: 350.0, 3: 420.0}
+LAUNDRY_DISH_SCALE_BY_OCC = {1: 0.6, 2: 0.83, 3: 1.0}
 
 
 class OccupancyTUSModel:
@@ -41,6 +42,7 @@ class OccupancyTUSModel:
         country_params: Optional[Dict[str, Any]] = None,
         appliance_events: bool = False,
         appliance_events_v2: bool = False,
+        appliance_events_v3: bool = False,
     ):
         self.kosis_dir = Path(kosis_dir)
         self.load_config = load_config
@@ -50,8 +52,9 @@ class OccupancyTUSModel:
         self.seed = seed
         self.kappa = kappa
         self.lambda_mix = None  # λ 혼합 방식 삭제: tus.lambda = null (SPEC 6절 대체)
-        self.appliance_events = appliance_events or appliance_events_v2
-        self.appliance_events_v2 = appliance_events_v2
+        self.appliance_events = appliance_events or appliance_events_v2 or appliance_events_v3
+        self.appliance_events_v2 = appliance_events_v2 or appliance_events_v3
+        self.appliance_events_v3 = appliance_events_v3
         # 국가별 상수 (기본값 = 한국 KOSIS 2024, v10과 동일). 시뮬레이터에서 미국·호주 값을 넘긴다.
         cp = country_params or {}
         self.cp_w_part = cp.get("w_part_rate", {"남자": 0.924, "여자": 0.887})
@@ -1369,12 +1372,13 @@ class OccupancyTUSModel:
             target_induction_scaled = COOKING_ANNUAL_KWH_BY_OCC.get(self.occupants, 420.0) * occ_ratio
         else:
             target_induction_scaled = 420.0 * occ_ratio
-        target_dish_scaled = (185.0 if has_dish else 0.0) * occ_ratio
+        laundry_occ_scale = LAUNDRY_DISH_SCALE_BY_OCC.get(self.occupants, 1.0) if self.appliance_events_v3 else 1.0
+        target_dish_scaled = (185.0 if has_dish else 0.0) * occ_ratio * laundry_occ_scale
         if has_washtower:
-            target_wash_scaled = 345.0 * occ_ratio
+            target_wash_scaled = 345.0 * occ_ratio * laundry_occ_scale
             rated_wash_kw = 1.50
         elif has_washing_machine:
-            target_wash_scaled = 130.0 * occ_ratio
+            target_wash_scaled = 130.0 * occ_ratio * laundry_occ_scale
             rated_wash_kw = 0.50
         else:
             target_wash_scaled = 0.0

@@ -19,10 +19,11 @@ sys.path.insert(0, str(ROOT))
 
 from engine.schema import load_country_config
 from engine.weather import load_weather_data
-from engine.occupancy_tus import OccupancyTUSModel
+from engine.occupancy_tus import OccupancyTUSModel, LAUNDRY_DISH_SCALE_BY_OCC
 from engine.thermal_5r1c import simulate_thermal_5r1c
 from engine.heat_pump import (generate_event_based_dhw, simulate_dhw_tank_reheat,
                               mains_water_temp_daily,
+                              calculate_hm091hf_cop, calculate_hm091hf_max_capacity,
                               simulate_awhp_space_heating_with_capacity_bound)
 from engine.pv import simulate_pv_generation_1kwp
 from engine import passive_climate
@@ -30,6 +31,7 @@ USE_PASSIVE = True  # v2: 수직창 일사·차양·창문 환기 (engine/passiv
 USE_EVENTS = True   # 가전 개별 이벤트화 (조리/식세기/세탁). False면 v10 기대값 곡선과 동일
 USE_EVENTS_V2 = True  # 수정3: 끼니 기반 조리, 깨어있는 시간 세탁/식세기
 USE_DHW_V2 = True     # 수정3: 상수도 수온 연동, 탱크 히스테리시스+대기손실
+USE_V4 = True         # 수정4: 빈집 급탕 보온 중지, 세탁·식세기 인원 비례, AWHP 압축기 공유(급탕 우선)
 
 REGIONS = {
     "kr_central": {"label": "한국 중부 · 춘천", "country_dir": "korea",
@@ -80,7 +82,7 @@ def _v(x, d):
     return float(x.get("value", d)) if isinstance(x, dict) else float(x if x is not None else d)
 
 
-def run_combo(args):
+def run_combo(args, out_root=None):
     region, h_name, occ, rate = args
     reg = REGIONS[region]
     cfg = load_country_config(ROOT / reg["country_dir"]).values
@@ -104,7 +106,8 @@ def run_combo(args):
     # ---- Step1 (pipeline.run_step1_load 와 동일) ----
     model = OccupancyTUSModel(kosis_dir=kosis_dir, load_config=cfg["load"], house_config=h_cfg,
                               weather_df=weather_df, occupants=occ, seed=42, country_params=cparams,
-                              appliance_events=USE_EVENTS, appliance_events_v2=USE_EVENTS_V2)
+                              appliance_events=USE_EVENTS, appliance_events_v2=USE_EVENTS_V2,
+                              appliance_events_v3=(USE_EVENTS_V2 and USE_V4))
     tus = model.simulate_year(occupancy_rate=rate)
     q_occ_w = tus["occupants_active_15min"] * 80.0
     sleeping = (np.array(tus["persons_state_15min"]) == 2).sum(axis=0).astype(float)
@@ -128,23 +131,30 @@ def run_combo(args):
         t_mains_15m = np.repeat(t_mains_daily, 96)
         q_dhw_kw = dhw_l * 4.186 * (55.0 - t_mains_15m) / 3600.0 / DT
         tank = _v(equip["awhp_system"].get("dhw_tank_volume_liters", 200.0), 200.0)
-        p_dhw_aw, _, _ = simulate_dhw_tank_reheat(dhw_draw_liters=dhw_l, temp_air=weather_df["temp_air"].values,
-                                                  awhp_cfg=equip["awhp_system"], tank_volume_liters=tank,
-                                                  supply_water_temp=55.0, mains_water_temp=t_mains_15m,
-                                                  dt_hours=DT, use_tank_v2=True)
+        occ_15m = np.repeat(tus["is_occupied_day_365"], 96) if USE_V4 else None
+        p_dhw_aw, q_dhw_th_kw, _ = simulate_dhw_tank_reheat(dhw_draw_liters=dhw_l, temp_air=weather_df["temp_air"].values,
+                                                            awhp_cfg=equip["awhp_system"], tank_volume_liters=tank,
+                                                            supply_water_temp=55.0, mains_water_temp=t_mains_15m,
+                                                            dt_hours=DT, use_tank_v2=True, occupied_15min=occ_15m)
     else:
         q_dhw_kw = dhw_l * 4.186 * 40.0 / 3600.0 / DT
         tank = _v(equip["awhp_system"].get("dhw_tank_volume_liters", 200.0), 200.0)
-        p_dhw_aw, _, _ = simulate_dhw_tank_reheat(dhw_draw_liters=dhw_l, temp_air=weather_df["temp_air"].values,
-                                                  awhp_cfg=equip["awhp_system"], tank_volume_liters=tank,
-                                                  supply_water_temp=55.0, dt_hours=DT)
+        p_dhw_aw, q_dhw_th_kw, _ = simulate_dhw_tank_reheat(dhw_draw_liters=dhw_l, temp_air=weather_df["temp_air"].values,
+                                                            awhp_cfg=equip["awhp_system"], tank_volume_liters=tank,
+                                                            supply_water_temp=55.0, dt_hours=DT)
+    if USE_V4:
+        cop_dhw = calculate_hm091hf_cop(weather_df["temp_air"].values, 55.0, equip["awhp_system"])
+        max_cap_dhw = calculate_hm091hf_max_capacity(weather_df["temp_air"].values, 55.0, cop_dhw, equip["awhp_system"])
+        dhw_share = np.clip(q_dhw_th_kw / np.maximum(max_cap_dhw, 1e-9), 0.0, 1.0)
+    else:
+        dhw_share = None
     p_cool_base = np.where(q_cool_kw > 0, q_cool_kw / cop_cool, 0.0)
     aw = simulate_awhp_space_heating_with_capacity_bound(
         house_config=h_cfg, temp_air=weather_df["temp_air"].values, ghi=weather_df["ghi"].values,
         occupant_presence=tus["is_occupied_15min"].astype(float), internal_heat_gain_w=q_occ_w,
         is_occupied_day=tus["is_occupied_day_365"], heat_setpoint_schedule=tus["heat_setpoint_15min"],
         occupants_active=tus["occupants_active_15min"], occupants_sleeping=sleeping,
-        awhp_cfg=equip["awhp_system"], dt_sec=900.0, passive=pas)
+        awhp_cfg=equip["awhp_system"], dt_sec=900.0, passive=pas, dhw_time_share=dhw_share)
     standby_kw = _v(equip["awhp_system"].get("standby_power_w", 10.0), 10.0) / 1000.0
 
     ap = tus["appliance_15min"]
@@ -200,15 +210,20 @@ def run_combo(args):
 
     key = f"{HOUSE_KEY[h_name]}_{occ}_{int(round(rate*100))}"
     summ = {k: round(float(ch[k].sum()), 3) for k, _ in CHANNELS if not k.startswith("t_")}
+    chk = {"app_sum": round(app_sum, 3), "base_elec_sum": round(base_sum, 3),
+           "aw_heat_total": round(heat_tot, 3),
+           "aw_heat_split": round(float(ch["aw_heat"].sum() + ch["aw_backup"].sum()), 3),
+           "unmet_hours": round(float(aw.get("unmet_hours", 0.0)), 1)}
+    if USE_V4:
+        p_comp_15m = aw["p_comp_kw"] if "p_comp_kw" in aw else aw["p_heating_total_kw"]
+        chk["comp_peak_kw"] = round(float(np.max(p_comp_15m + p_dhw_aw)), 6)
     rec = {"key": key, "house": h_name, "occ": occ, "rate": rate,
            "scales": scales, "occupied_days": int(np.sum(tus["is_occupied_day_365"])),
            "summary": summ,
-           "check": {"app_sum": round(app_sum, 3), "base_elec_sum": round(base_sum, 3),
-                     "aw_heat_total": round(heat_tot, 3),
-                     "aw_heat_split": round(float(ch["aw_heat"].sum() + ch["aw_backup"].sum()), 3),
-                     "unmet_hours": round(float(aw.get("unmet_hours", 0.0)), 1)},
+           "check": chk,
            "sec": round(time.perf_counter() - t0, 1)}
-    out = ROOT / "simulator" / "data" / region
+    base_out = Path(out_root) if out_root is not None else (ROOT / "simulator" / "data")
+    out = base_out / region
     out.mkdir(parents=True, exist_ok=True)
     b64 = base64.b64encode(blob).decode()
     (out / f"c_{key}.js").write_text(
@@ -230,9 +245,11 @@ def write_meta(region):
             "pv1kw_annual": round(float(hourly_sum(pv1).sum()), 1),
             "year_start": "2026-01-01", "tus_src": reg.get("tus_src", "KOSIS 2024 생활시간조사"), "cooling_months": reg.get("cooling_months", [6, 7, 8, 9]),
             "thermal": ("v2 수동형 제어: " + json.dumps({k: v for k, v in passive_climate.DEFAULT.items()}, ensure_ascii=False)) if USE_PASSIVE else "v10",
-            "appliance_model": "events-v2" if USE_EVENTS_V2 else ("events-v1" if USE_EVENTS else "expected-curve(v10)"),
-            "dhw_model": "tank-v2" if USE_DHW_V2 else "tank-v1",
-            "cooking_annual_kwh_by_occ": {1: 250, 2: 350, 3: 420} if USE_EVENTS_V2 else {1: 420, 2: 420, 3: 420}}
+            "appliance_model": "events-v3" if (USE_EVENTS_V2 and USE_V4) else ("events-v2" if USE_EVENTS_V2 else ("events-v1" if USE_EVENTS else "expected-curve(v10)")),
+            "dhw_model": "tank-v3" if (USE_DHW_V2 and USE_V4) else ("tank-v2" if USE_DHW_V2 else "tank-v1"),
+            "hvac_model": "shared-compressor-v1" if USE_V4 else "independent",
+            "cooking_annual_kwh_by_occ": {1: 250, 2: 350, 3: 420} if USE_EVENTS_V2 else {1: 420, 2: 420, 3: 420},
+            "laundry_scale_by_occ": {int(k): v for k, v in LAUNDRY_DISH_SCALE_BY_OCC.items()} if USE_V4 else {1: 1.0, 2: 1.0, 3: 1.0}}
     out = ROOT / "simulator" / "data" / region
     out.mkdir(parents=True, exist_ok=True)
     (out / "meta.js").write_text("SCDATA.meta(" + json.dumps(meta, ensure_ascii=False) + ");\n", encoding="utf-8")

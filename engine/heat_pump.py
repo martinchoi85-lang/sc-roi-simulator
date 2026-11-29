@@ -336,6 +336,7 @@ def simulate_dhw_tank_reheat(
     t_ambient_tank: float = 20.0,
     hysteresis_fraction: float = 0.3,
     return_details: bool = False,
+    occupied_15min: Optional[np.ndarray] = None,
 ) -> Union[Tuple[np.ndarray, np.ndarray, float], Tuple[np.ndarray, np.ndarray, float, Dict[str, Any]]]:
     """Simulates AWHP DHW storage tank reheat dynamics.
 
@@ -392,15 +393,39 @@ def simulate_dhw_tank_reheat(
             tm_arr = np.repeat(tm_arr, n // 365)
 
     standby_loss_kwh = ua_tank_w_per_k * (supply_water_temp - t_ambient_tank) * dt_hours / 1000.0
+    occ_arr = np.asarray(occupied_15min, dtype=bool) if occupied_15min is not None else None
+    c_th_kwh_per_k = tank_volume_liters * 4.186 / 3600.0
+    d_max_idle = c_th_kwh_per_k * (supply_water_temp - t_ambient_tank)
+    tau_sec = (tank_volume_liters * 4186.0) / ua_tank_w_per_k
+    decay_idle = float(np.exp(-(dt_hours * 3600.0) / tau_sec))
+    unoccupied_standby_kwh_th = 0.0
+    occupied_standby_kwh_th = 0.0
+    idle_cap_hits = 0
     D = 0.0
     is_reheating = False
     reheat_starts = 0
 
     for i in range(n):
+        if occ_arr is not None and not occ_arr[i]:
+            # Unoccupied day: Newton cooling toward t_ambient_tank (cap at t_ambient_tank)
+            is_reheating = False
+            if D < d_max_idle:
+                t_tank = supply_water_temp - (D / c_th_kwh_per_k)
+                t_new = max(t_ambient_tank, t_ambient_tank + (t_tank - t_ambient_tank) * decay_idle)
+                d_new = min(d_max_idle, c_th_kwh_per_k * (supply_water_temp - t_new))
+                added = max(0.0, d_new - D)
+                D = d_new
+                unoccupied_standby_kwh_th += added
+                if D >= d_max_idle - 1e-12:
+                    D = d_max_idle
+                    idle_cap_hits += 1
+            continue
+
         tm = tm_arr[i]
         draw_l = dhw_draw_liters[i]
         use_kwh = draw_l * 4.186 * (supply_water_temp - tm) / 3600.0
         D += use_kwh + standby_loss_kwh
+        occupied_standby_kwh_th += standby_loss_kwh
         c_tank = tank_volume_liters * 4.186 * (supply_water_temp - tm) / 3600.0
 
         if not is_reheating:
@@ -428,7 +453,10 @@ def simulate_dhw_tank_reheat(
         details = {
             "reheat_starts": reheat_starts,
             "reheat_hours": float((p_dhw_elec > 0).sum() * dt_hours),
-            "annual_standby_loss_kwh_th": float(standby_loss_kwh * n),
+            "annual_standby_loss_kwh_th": float(occupied_standby_kwh_th + unoccupied_standby_kwh_th),
+            "occupied_standby_kwh_th": float(occupied_standby_kwh_th),
+            "unoccupied_standby_kwh_th": float(unoccupied_standby_kwh_th),
+            "idle_cap_hits": int(idle_cap_hits),
             "final_deficit_kwh": float(D),
         }
         return p_dhw_elec, q_dhw_th, annual_dhw_elec_kwh, details
@@ -448,6 +476,7 @@ def simulate_awhp_space_heating_with_capacity_bound(
     awhp_cfg: Dict[str, Any],
     dt_sec: float = 900.0,
     passive: Dict[str, Any] = None,
+    dhw_time_share: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """Simulates 5R1C space heating with HM091HF maximum capacity bound and 3kW backup heater.
 
@@ -504,6 +533,7 @@ def simulate_awhp_space_heating_with_capacity_bound(
     t_water_heat = float(awhp_cfg.get("heating_leaving_water_temp", 40.0))
     cop_heat = calculate_hm091hf_cop(temp_air, t_water_heat, awhp_cfg)
     max_cap_heat_kw = calculate_hm091hf_max_capacity(temp_air, t_water_heat, cop_heat, awhp_cfg)
+    s_dhw = np.clip(np.asarray(dhw_time_share, dtype=float), 0.0, 1.0) if dhw_time_share is not None else None
     max_backup_kw = float(awhp_cfg.get("backup_heater_capacity_kw", 3.0))
     cop_cool_std = float(awhp_cfg.get("cop_cool_nominal", 4.40))
 
@@ -543,7 +573,7 @@ def simulate_awhp_space_heating_with_capacity_bound(
         if t_free < t_set_heat:
             q_needed_w = (t_set_heat - t_free) * hgf
             q_needed_kw = max(0.0, q_needed_w / 1000.0)
-            cap_awhp = max_cap_heat_kw[i]
+            cap_awhp = max_cap_heat_kw[i] * (1.0 - s_dhw[i]) if s_dhw is not None else max_cap_heat_kw[i]
             q_awhp = min(q_needed_kw, cap_awhp)
             t_temp = t_free + (q_awhp * 1000.0) / hgf
             if t_temp < (t_set_heat - 1.5):
@@ -587,7 +617,7 @@ def simulate_awhp_space_heating_with_capacity_bound(
             q_needed_kw = max(0.0, q_needed_w / 1000.0)
 
             # AWHP Compressor
-            cap_awhp = max_cap_heat_kw[i]
+            cap_awhp = max_cap_heat_kw[i] * (1.0 - s_dhw[i]) if s_dhw is not None else max_cap_heat_kw[i]
             q_awhp = min(q_needed_kw, cap_awhp)
 
             # Temp achieved with AWHP alone

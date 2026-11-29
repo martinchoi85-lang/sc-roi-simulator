@@ -9,7 +9,7 @@
    "occupied_days": 36,
    "summary": {
     "cook": 25.0,
-    "laundry": 13.0,
+    "laundry": 7.8,
     "plug": 32.85,
     "light": 23.464,
     "fridge": 1115.292,
@@ -18,18 +18,19 @@
     "gas_dhw_kg": 10.832,
     "heat_th_base": 1109.858,
     "dhw_th": 125.383,
-    "aw_heat": 410.213,
-    "aw_backup": 51.75,
-    "aw_dhw": 181.796,
+    "aw_heat": 402.465,
+    "aw_backup": 75.75,
+    "aw_dhw": 117.534,
     "aw_cool": 28.644,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1209.606,
-    "base_elec_sum": 1209.606,
-    "aw_heat_total": 461.963,
-    "aw_heat_split": 461.963,
-    "unmet_hours": 29.8
+    "app_sum": 1204.406,
+    "base_elec_sum": 1204.406,
+    "aw_heat_total": 478.215,
+    "aw_heat_split": 478.215,
+    "unmet_hours": 41.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -40,7 +41,7 @@
    "occupied_days": 365,
    "summary": {
     "cook": 250.0,
-    "laundry": 130.0,
+    "laundry": 78.0,
     "plug": 328.5,
     "light": 234.715,
     "fridge": 1115.292,
@@ -49,18 +50,19 @@
     "gas_dhw_kg": 109.423,
     "heat_th_base": 2340.036,
     "dhw_th": 1266.575,
-    "aw_heat": 791.323,
-    "aw_backup": 93.75,
+    "aw_heat": 783.324,
+    "aw_backup": 107.25,
     "aw_dhw": 567.973,
     "aw_cool": 147.223,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2058.507,
-    "base_elec_sum": 2058.507,
-    "aw_heat_total": 885.073,
-    "aw_heat_split": 885.073,
-    "unmet_hours": 97.2
+    "app_sum": 2006.507,
+    "base_elec_sum": 2006.507,
+    "aw_heat_total": 890.574,
+    "aw_heat_split": 890.574,
+    "unmet_hours": 148.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -71,7 +73,7 @@
    "occupied_days": 110,
    "summary": {
     "cook": 75.0,
-    "laundry": 39.0,
+    "laundry": 23.4,
     "plug": 98.55,
     "light": 70.355,
     "fridge": 1115.292,
@@ -80,18 +82,19 @@
     "gas_dhw_kg": 32.999,
     "heat_th_base": 1508.137,
     "dhw_th": 381.962,
-    "aw_heat": 537.322,
-    "aw_backup": 95.25,
-    "aw_dhw": 268.616,
+    "aw_heat": 528.177,
+    "aw_backup": 120.0,
+    "aw_dhw": 235.791,
     "aw_cool": 63.587,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1398.197,
-    "base_elec_sum": 1398.197,
-    "aw_heat_total": 632.572,
-    "aw_heat_split": 632.572,
-    "unmet_hours": 57.5
+    "app_sum": 1382.597,
+    "base_elec_sum": 1382.597,
+    "aw_heat_total": 648.177,
+    "aw_heat_split": 648.177,
+    "unmet_hours": 80.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -102,7 +105,7 @@
    "occupied_days": 182,
    "summary": {
     "cook": 125.0,
-    "laundry": 65.0,
+    "laundry": 39.0,
     "plug": 164.25,
     "light": 117.334,
     "fridge": 1115.292,
@@ -111,18 +114,19 @@
     "gas_dhw_kg": 54.641,
     "heat_th_base": 1810.415,
     "dhw_th": 632.474,
-    "aw_heat": 618.619,
-    "aw_backup": 114.75,
-    "aw_dhw": 356.994,
+    "aw_heat": 606.917,
+    "aw_backup": 142.5,
+    "aw_dhw": 336.759,
     "aw_cool": 91.262,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1586.876,
-    "base_elec_sum": 1586.876,
-    "aw_heat_total": 733.369,
-    "aw_heat_split": 733.369,
-    "unmet_hours": 77.8
+    "app_sum": 1560.876,
+    "base_elec_sum": 1560.876,
+    "aw_heat_total": 749.417,
+    "aw_heat_split": 749.417,
+    "unmet_hours": 106.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -133,7 +137,7 @@
    "occupied_days": 255,
    "summary": {
     "cook": 175.0,
-    "laundry": 91.0,
+    "laundry": 54.6,
     "plug": 229.95,
     "light": 164.16,
     "fridge": 1115.292,
@@ -142,18 +146,19 @@
     "gas_dhw_kg": 76.495,
     "heat_th_base": 2091.791,
     "dhw_th": 885.428,
-    "aw_heat": 702.262,
-    "aw_backup": 124.5,
-    "aw_dhw": 439.013,
+    "aw_heat": 690.881,
+    "aw_backup": 150.0,
+    "aw_dhw": 429.804,
     "aw_cool": 122.114,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1775.402,
-    "base_elec_sum": 1775.402,
-    "aw_heat_total": 826.762,
-    "aw_heat_split": 826.762,
-    "unmet_hours": 93.0
+    "app_sum": 1739.002,
+    "base_elec_sum": 1739.002,
+    "aw_heat_total": 840.881,
+    "aw_heat_split": 840.881,
+    "unmet_hours": 128.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -164,7 +169,7 @@
    "occupied_days": 36,
    "summary": {
     "cook": 35.0,
-    "laundry": 13.0,
+    "laundry": 10.79,
     "plug": 65.7,
     "light": 23.407,
     "fridge": 1115.292,
@@ -173,18 +178,19 @@
     "gas_dhw_kg": 21.664,
     "heat_th_base": 1143.191,
     "dhw_th": 250.765,
-    "aw_heat": 416.361,
-    "aw_backup": 57.0,
-    "aw_dhw": 225.444,
+    "aw_heat": 408.728,
+    "aw_backup": 81.75,
+    "aw_dhw": 160.898,
     "aw_cool": 34.646,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1252.399,
-    "base_elec_sum": 1252.399,
-    "aw_heat_total": 473.361,
-    "aw_heat_split": 473.361,
-    "unmet_hours": 33.0
+    "app_sum": 1250.189,
+    "base_elec_sum": 1250.189,
+    "aw_heat_total": 490.478,
+    "aw_heat_split": 490.478,
+    "unmet_hours": 48.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -195,7 +201,7 @@
    "occupied_days": 365,
    "summary": {
     "cook": 350.0,
-    "laundry": 130.0,
+    "laundry": 107.9,
     "plug": 657.0,
     "light": 234.664,
     "fridge": 1115.292,
@@ -204,18 +210,19 @@
     "gas_dhw_kg": 218.847,
     "heat_th_base": 2484.798,
     "dhw_th": 2533.15,
-    "aw_heat": 839.904,
-    "aw_backup": 100.5,
+    "aw_heat": 827.825,
+    "aw_backup": 121.5,
     "aw_dhw": 1002.434,
     "aw_cool": 172.629,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2486.956,
-    "base_elec_sum": 2486.956,
-    "aw_heat_total": 940.404,
-    "aw_heat_split": 940.404,
-    "unmet_hours": 104.0
+    "app_sum": 2464.856,
+    "base_elec_sum": 2464.856,
+    "aw_heat_total": 949.325,
+    "aw_heat_split": 949.325,
+    "unmet_hours": 191.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -226,7 +233,7 @@
    "occupied_days": 110,
    "summary": {
     "cook": 105.0,
-    "laundry": 39.0,
+    "laundry": 32.37,
     "plug": 197.1,
     "light": 70.265,
     "fridge": 1115.292,
@@ -235,18 +242,19 @@
     "gas_dhw_kg": 65.998,
     "heat_th_base": 1573.698,
     "dhw_th": 763.925,
-    "aw_heat": 553.254,
-    "aw_backup": 96.75,
-    "aw_dhw": 398.549,
+    "aw_heat": 542.138,
+    "aw_backup": 122.25,
+    "aw_dhw": 367.744,
     "aw_cool": 74.898,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1526.657,
-    "base_elec_sum": 1526.657,
-    "aw_heat_total": 650.004,
-    "aw_heat_split": 650.004,
-    "unmet_hours": 62.5
+    "app_sum": 1520.027,
+    "base_elec_sum": 1520.027,
+    "aw_heat_total": 664.388,
+    "aw_heat_split": 664.388,
+    "unmet_hours": 91.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -257,7 +265,7 @@
    "occupied_days": 182,
    "summary": {
     "cook": 175.0,
-    "laundry": 65.0,
+    "laundry": 53.95,
     "plug": 328.5,
     "light": 117.259,
     "fridge": 1115.292,
@@ -266,18 +274,19 @@
     "gas_dhw_kg": 109.283,
     "heat_th_base": 1922.827,
     "dhw_th": 1264.947,
-    "aw_heat": 657.932,
-    "aw_backup": 116.25,
-    "aw_dhw": 575.887,
+    "aw_heat": 643.284,
+    "aw_backup": 154.5,
+    "aw_dhw": 554.482,
     "aw_cool": 102.841,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1801.051,
-    "base_elec_sum": 1801.051,
-    "aw_heat_total": 774.182,
-    "aw_heat_split": 774.182,
-    "unmet_hours": 83.0
+    "app_sum": 1790.001,
+    "base_elec_sum": 1790.001,
+    "aw_heat_total": 797.784,
+    "aw_heat_split": 797.784,
+    "unmet_hours": 136.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -288,7 +297,7 @@
    "occupied_days": 255,
    "summary": {
     "cook": 245.0,
-    "laundry": 91.0,
+    "laundry": 75.53,
     "plug": 459.9,
     "light": 164.128,
     "fridge": 1115.292,
@@ -297,18 +306,19 @@
     "gas_dhw_kg": 152.99,
     "heat_th_base": 2259.222,
     "dhw_th": 1770.857,
-    "aw_heat": 753.924,
-    "aw_backup": 138.75,
-    "aw_dhw": 746.89,
+    "aw_heat": 742.832,
+    "aw_backup": 157.5,
+    "aw_dhw": 737.856,
     "aw_cool": 139.996,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2075.32,
-    "base_elec_sum": 2075.32,
-    "aw_heat_total": 892.674,
-    "aw_heat_split": 892.674,
-    "unmet_hours": 106.8
+    "app_sum": 2059.85,
+    "base_elec_sum": 2059.85,
+    "aw_heat_total": 900.332,
+    "aw_heat_split": 900.332,
+    "unmet_hours": 172.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -328,18 +338,19 @@
     "gas_dhw_kg": 32.497,
     "heat_th_base": 1139.852,
     "dhw_th": 376.148,
-    "aw_heat": 416.783,
-    "aw_backup": 57.0,
-    "aw_dhw": 267.349,
+    "aw_heat": 407.907,
+    "aw_backup": 83.25,
+    "aw_dhw": 200.322,
     "aw_cool": 37.19,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 1292.276,
     "base_elec_sum": 1292.276,
-    "aw_heat_total": 473.783,
-    "aw_heat_split": 473.783,
-    "unmet_hours": 32.5
+    "aw_heat_total": 491.157,
+    "aw_heat_split": 491.157,
+    "unmet_hours": 51.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -359,8 +370,8 @@
     "gas_dhw_kg": 328.27,
     "heat_th_base": 2572.867,
     "dhw_th": 3799.725,
-    "aw_heat": 880.823,
-    "aw_backup": 77.25,
+    "aw_heat": 866.072,
+    "aw_backup": 101.25,
     "aw_dhw": 1430.57,
     "aw_cool": 188.321,
     "aw_standby": 87.6
@@ -368,9 +379,10 @@
    "check": {
     "app_sum": 2885.608,
     "base_elec_sum": 2885.608,
-    "aw_heat_total": 958.073,
-    "aw_heat_split": 958.073,
-    "unmet_hours": 96.8
+    "aw_heat_total": 967.322,
+    "aw_heat_split": 967.322,
+    "unmet_hours": 218.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -390,18 +402,19 @@
     "gas_dhw_kg": 98.997,
     "heat_th_base": 1602.022,
     "dhw_th": 1145.887,
-    "aw_heat": 565.837,
-    "aw_backup": 109.5,
-    "aw_dhw": 533.575,
+    "aw_heat": 554.137,
+    "aw_backup": 138.0,
+    "aw_dhw": 503.683,
     "aw_cool": 79.19,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 1646.273,
     "base_elec_sum": 1646.273,
-    "aw_heat_total": 675.337,
-    "aw_heat_split": 675.337,
-    "unmet_hours": 67.8
+    "aw_heat_total": 692.137,
+    "aw_heat_split": 692.137,
+    "unmet_hours": 111.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -421,18 +434,19 @@
     "gas_dhw_kg": 163.924,
     "heat_th_base": 1951.401,
     "dhw_th": 1897.421,
-    "aw_heat": 663.231,
-    "aw_backup": 117.0,
-    "aw_dhw": 791.291,
+    "aw_heat": 648.779,
+    "aw_backup": 150.75,
+    "aw_dhw": 770.608,
     "aw_cool": 112.56,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 2000.211,
     "base_elec_sum": 2000.211,
-    "aw_heat_total": 780.231,
-    "aw_heat_split": 780.231,
-    "unmet_hours": 83.5
+    "aw_heat_total": 799.529,
+    "aw_heat_split": 799.529,
+    "unmet_hours": 143.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -452,18 +466,19 @@
     "gas_dhw_kg": 229.485,
     "heat_th_base": 2300.833,
     "dhw_th": 2656.285,
-    "aw_heat": 772.531,
-    "aw_backup": 133.5,
-    "aw_dhw": 1054.3,
+    "aw_heat": 757.171,
+    "aw_backup": 165.75,
+    "aw_dhw": 1046.286,
     "aw_cool": 146.141,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 2354.403,
     "base_elec_sum": 2354.403,
-    "aw_heat_total": 906.031,
-    "aw_heat_split": 906.031,
-    "unmet_hours": 101.5
+    "aw_heat_total": 922.921,
+    "aw_heat_split": 922.921,
+    "unmet_hours": 202.0,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -474,7 +489,7 @@
    "occupied_days": 36,
    "summary": {
     "cook": 25.0,
-    "laundry": 53.0,
+    "laundry": 31.8,
     "plug": 32.85,
     "light": 31.677,
     "fridge": 1115.292,
@@ -483,18 +498,19 @@
     "gas_dhw_kg": 10.832,
     "heat_th_base": 1389.811,
     "dhw_th": 125.383,
-    "aw_heat": 509.312,
-    "aw_backup": 76.5,
-    "aw_dhw": 181.796,
+    "aw_heat": 501.021,
+    "aw_backup": 100.5,
+    "aw_dhw": 117.534,
     "aw_cool": 36.121,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1257.819,
-    "base_elec_sum": 1257.819,
-    "aw_heat_total": 585.812,
-    "aw_heat_split": 585.812,
-    "unmet_hours": 43.8
+    "app_sum": 1236.619,
+    "base_elec_sum": 1236.619,
+    "aw_heat_total": 601.521,
+    "aw_heat_split": 601.521,
+    "unmet_hours": 56.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -505,7 +521,7 @@
    "occupied_days": 365,
    "summary": {
     "cook": 250.0,
-    "laundry": 530.0,
+    "laundry": 318.0,
     "plug": 328.5,
     "light": 316.865,
     "fridge": 1115.292,
@@ -514,18 +530,19 @@
     "gas_dhw_kg": 109.423,
     "heat_th_base": 2767.813,
     "dhw_th": 1266.575,
-    "aw_heat": 926.993,
-    "aw_backup": 135.75,
+    "aw_heat": 918.498,
+    "aw_backup": 151.5,
     "aw_dhw": 567.973,
     "aw_cool": 183.582,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2540.657,
-    "base_elec_sum": 2540.657,
-    "aw_heat_total": 1062.743,
-    "aw_heat_split": 1062.743,
-    "unmet_hours": 130.2
+    "app_sum": 2328.657,
+    "base_elec_sum": 2328.657,
+    "aw_heat_total": 1069.998,
+    "aw_heat_split": 1069.998,
+    "unmet_hours": 180.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -536,7 +553,7 @@
    "occupied_days": 110,
    "summary": {
     "cook": 75.0,
-    "laundry": 159.0,
+    "laundry": 95.4,
     "plug": 98.55,
     "light": 94.979,
     "fridge": 1115.292,
@@ -545,18 +562,19 @@
     "gas_dhw_kg": 32.999,
     "heat_th_base": 1870.364,
     "dhw_th": 381.962,
-    "aw_heat": 656.731,
-    "aw_backup": 138.0,
-    "aw_dhw": 268.616,
+    "aw_heat": 646.114,
+    "aw_backup": 167.25,
+    "aw_dhw": 235.791,
     "aw_cool": 79.625,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1542.821,
-    "base_elec_sum": 1542.821,
-    "aw_heat_total": 794.731,
-    "aw_heat_split": 794.731,
-    "unmet_hours": 82.0
+    "app_sum": 1479.221,
+    "base_elec_sum": 1479.221,
+    "aw_heat_total": 813.364,
+    "aw_heat_split": 813.364,
+    "unmet_hours": 105.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -567,7 +585,7 @@
    "occupied_days": 182,
    "summary": {
     "cook": 125.0,
-    "laundry": 265.0,
+    "laundry": 159.0,
     "plug": 164.25,
     "light": 158.401,
     "fridge": 1115.292,
@@ -576,18 +594,19 @@
     "gas_dhw_kg": 54.641,
     "heat_th_base": 2210.828,
     "dhw_th": 632.474,
-    "aw_heat": 748.938,
-    "aw_backup": 159.0,
-    "aw_dhw": 356.994,
+    "aw_heat": 734.713,
+    "aw_backup": 189.0,
+    "aw_dhw": 336.759,
     "aw_cool": 113.128,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1827.943,
-    "base_elec_sum": 1827.943,
-    "aw_heat_total": 907.938,
-    "aw_heat_split": 907.938,
-    "unmet_hours": 105.0
+    "app_sum": 1721.943,
+    "base_elec_sum": 1721.943,
+    "aw_heat_total": 923.713,
+    "aw_heat_split": 923.713,
+    "unmet_hours": 130.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -598,7 +617,7 @@
    "occupied_days": 255,
    "summary": {
     "cook": 175.0,
-    "laundry": 371.0,
+    "laundry": 222.6,
     "plug": 229.95,
     "light": 221.617,
     "fridge": 1115.292,
@@ -607,18 +626,19 @@
     "gas_dhw_kg": 76.495,
     "heat_th_base": 2528.518,
     "dhw_th": 885.428,
-    "aw_heat": 838.184,
-    "aw_backup": 178.5,
-    "aw_dhw": 439.013,
+    "aw_heat": 825.79,
+    "aw_backup": 203.25,
+    "aw_dhw": 429.804,
     "aw_cool": 151.042,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2112.859,
-    "base_elec_sum": 2112.859,
-    "aw_heat_total": 1016.684,
-    "aw_heat_split": 1016.684,
-    "unmet_hours": 127.8
+    "app_sum": 1964.459,
+    "base_elec_sum": 1964.459,
+    "aw_heat_total": 1029.04,
+    "aw_heat_split": 1029.04,
+    "unmet_hours": 162.0,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -629,7 +649,7 @@
    "occupied_days": 36,
    "summary": {
     "cook": 35.0,
-    "laundry": 53.0,
+    "laundry": 43.99,
     "plug": 65.7,
     "light": 31.6,
     "fridge": 1115.292,
@@ -638,18 +658,19 @@
     "gas_dhw_kg": 21.664,
     "heat_th_base": 1431.474,
     "dhw_th": 250.765,
-    "aw_heat": 517.725,
-    "aw_backup": 82.5,
-    "aw_dhw": 225.444,
+    "aw_heat": 508.808,
+    "aw_backup": 110.25,
+    "aw_dhw": 160.898,
     "aw_cool": 43.35,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1300.592,
-    "base_elec_sum": 1300.592,
-    "aw_heat_total": 600.225,
-    "aw_heat_split": 600.225,
-    "unmet_hours": 45.0
+    "app_sum": 1291.582,
+    "base_elec_sum": 1291.582,
+    "aw_heat_total": 619.058,
+    "aw_heat_split": 619.058,
+    "unmet_hours": 61.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -660,7 +681,7 @@
    "occupied_days": 365,
    "summary": {
     "cook": 350.0,
-    "laundry": 530.0,
+    "laundry": 439.9,
     "plug": 657.0,
     "light": 316.797,
     "fridge": 1115.292,
@@ -669,18 +690,19 @@
     "gas_dhw_kg": 218.847,
     "heat_th_base": 2947.301,
     "dhw_th": 2533.15,
-    "aw_heat": 990.064,
-    "aw_backup": 144.0,
+    "aw_heat": 974.865,
+    "aw_backup": 166.5,
     "aw_dhw": 1002.434,
     "aw_cool": 212.195,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2969.089,
-    "base_elec_sum": 2969.089,
-    "aw_heat_total": 1134.064,
-    "aw_heat_split": 1134.064,
-    "unmet_hours": 139.2
+    "app_sum": 2878.989,
+    "base_elec_sum": 2878.989,
+    "aw_heat_total": 1141.365,
+    "aw_heat_split": 1141.365,
+    "unmet_hours": 224.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -691,7 +713,7 @@
    "occupied_days": 110,
    "summary": {
     "cook": 105.0,
-    "laundry": 159.0,
+    "laundry": 131.97,
     "plug": 197.1,
     "light": 94.858,
     "fridge": 1115.292,
@@ -700,18 +722,19 @@
     "gas_dhw_kg": 65.998,
     "heat_th_base": 1945.532,
     "dhw_th": 763.925,
-    "aw_heat": 675.669,
-    "aw_backup": 141.0,
-    "aw_dhw": 398.549,
+    "aw_heat": 662.42,
+    "aw_backup": 171.0,
+    "aw_dhw": 367.744,
     "aw_cool": 91.924,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1671.25,
-    "base_elec_sum": 1671.25,
-    "aw_heat_total": 816.669,
-    "aw_heat_split": 816.669,
-    "unmet_hours": 88.5
+    "app_sum": 1644.22,
+    "base_elec_sum": 1644.22,
+    "aw_heat_total": 833.42,
+    "aw_heat_split": 833.42,
+    "unmet_hours": 119.0,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -722,7 +745,7 @@
    "occupied_days": 182,
    "summary": {
     "cook": 175.0,
-    "laundry": 265.0,
+    "laundry": 219.95,
     "plug": 328.5,
     "light": 158.3,
     "fridge": 1115.292,
@@ -731,18 +754,19 @@
     "gas_dhw_kg": 109.283,
     "heat_th_base": 2358.669,
     "dhw_th": 1264.947,
-    "aw_heat": 796.969,
-    "aw_backup": 171.0,
-    "aw_dhw": 575.887,
+    "aw_heat": 781.43,
+    "aw_backup": 207.0,
+    "aw_dhw": 554.482,
     "aw_cool": 126.417,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2042.092,
-    "base_elec_sum": 2042.092,
-    "aw_heat_total": 967.969,
-    "aw_heat_split": 967.969,
-    "unmet_hours": 113.5
+    "app_sum": 1997.042,
+    "base_elec_sum": 1997.042,
+    "aw_heat_total": 988.43,
+    "aw_heat_split": 988.43,
+    "unmet_hours": 165.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -753,7 +777,7 @@
    "occupied_days": 255,
    "summary": {
     "cook": 245.0,
-    "laundry": 371.0,
+    "laundry": 307.93,
     "plug": 459.9,
     "light": 221.573,
     "fridge": 1115.292,
@@ -762,18 +786,19 @@
     "gas_dhw_kg": 152.99,
     "heat_th_base": 2732.998,
     "dhw_th": 1770.857,
-    "aw_heat": 902.975,
-    "aw_backup": 195.0,
-    "aw_dhw": 746.89,
+    "aw_heat": 886.48,
+    "aw_backup": 219.0,
+    "aw_dhw": 737.856,
     "aw_cool": 170.993,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2412.765,
-    "base_elec_sum": 2412.765,
-    "aw_heat_total": 1097.975,
-    "aw_heat_split": 1097.975,
-    "unmet_hours": 142.8
+    "app_sum": 2349.695,
+    "base_elec_sum": 2349.695,
+    "aw_heat_total": 1105.48,
+    "aw_heat_split": 1105.48,
+    "unmet_hours": 206.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -793,18 +818,19 @@
     "gas_dhw_kg": 32.497,
     "heat_th_base": 1429.469,
     "dhw_th": 376.148,
-    "aw_heat": 517.836,
-    "aw_backup": 84.0,
-    "aw_dhw": 267.349,
+    "aw_heat": 509.505,
+    "aw_backup": 108.0,
+    "aw_dhw": 200.322,
     "aw_cool": 46.317,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 1340.478,
     "base_elec_sum": 1340.478,
-    "aw_heat_total": 601.836,
-    "aw_heat_split": 601.836,
-    "unmet_hours": 45.2
+    "aw_heat_total": 617.505,
+    "aw_heat_split": 617.505,
+    "unmet_hours": 65.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -824,8 +850,8 @@
     "gas_dhw_kg": 328.27,
     "heat_th_base": 3057.666,
     "dhw_th": 3799.725,
-    "aw_heat": 1040.771,
-    "aw_backup": 113.25,
+    "aw_heat": 1022.729,
+    "aw_backup": 141.75,
     "aw_dhw": 1430.57,
     "aw_cool": 227.997,
     "aw_standby": 87.6
@@ -833,9 +859,10 @@
    "check": {
     "app_sum": 3367.794,
     "base_elec_sum": 3367.794,
-    "aw_heat_total": 1154.021,
-    "aw_heat_split": 1154.021,
-    "unmet_hours": 128.5
+    "aw_heat_total": 1164.479,
+    "aw_heat_split": 1164.479,
+    "unmet_hours": 247.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -855,18 +882,19 @@
     "gas_dhw_kg": 98.997,
     "heat_th_base": 1987.49,
     "dhw_th": 1145.887,
-    "aw_heat": 693.876,
-    "aw_backup": 156.0,
-    "aw_dhw": 533.575,
+    "aw_heat": 680.098,
+    "aw_backup": 189.75,
+    "aw_dhw": 503.683,
     "aw_cool": 96.387,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 1790.888,
     "base_elec_sum": 1790.888,
-    "aw_heat_total": 849.876,
-    "aw_heat_split": 849.876,
-    "unmet_hours": 93.2
+    "aw_heat_total": 869.848,
+    "aw_heat_split": 869.848,
+    "unmet_hours": 139.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -886,18 +914,19 @@
     "gas_dhw_kg": 163.924,
     "heat_th_base": 2389.767,
     "dhw_th": 1897.421,
-    "aw_heat": 803.896,
-    "aw_backup": 167.25,
-    "aw_dhw": 791.291,
+    "aw_heat": 788.182,
+    "aw_backup": 199.5,
+    "aw_dhw": 770.608,
     "aw_cool": 137.07,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 2241.22,
     "base_elec_sum": 2241.22,
-    "aw_heat_total": 971.146,
-    "aw_heat_split": 971.146,
-    "unmet_hours": 116.5
+    "aw_heat_total": 987.682,
+    "aw_heat_split": 987.682,
+    "unmet_hours": 176.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -917,18 +946,19 @@
     "gas_dhw_kg": 229.485,
     "heat_th_base": 2788.687,
     "dhw_th": 2656.285,
-    "aw_heat": 927.727,
-    "aw_backup": 191.25,
-    "aw_dhw": 1054.3,
+    "aw_heat": 908.345,
+    "aw_backup": 223.5,
+    "aw_dhw": 1046.286,
     "aw_cool": 177.044,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 2691.895,
     "base_elec_sum": 2691.895,
-    "aw_heat_total": 1118.977,
-    "aw_heat_split": 1118.977,
-    "unmet_hours": 137.0
+    "aw_heat_total": 1131.845,
+    "aw_heat_split": 1131.845,
+    "unmet_hours": 235.0,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -939,7 +969,7 @@
    "occupied_days": 36,
    "summary": {
     "cook": 25.0,
-    "laundry": 53.0,
+    "laundry": 31.8,
     "plug": 32.85,
     "light": 19.727,
     "fridge": 1115.292,
@@ -948,18 +978,19 @@
     "gas_dhw_kg": 10.832,
     "heat_th_base": 1111.754,
     "dhw_th": 125.383,
-    "aw_heat": 413.695,
-    "aw_backup": 43.5,
-    "aw_dhw": 181.796,
+    "aw_heat": 406.363,
+    "aw_backup": 66.0,
+    "aw_dhw": 117.534,
     "aw_cool": 25.764,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1245.869,
-    "base_elec_sum": 1245.869,
-    "aw_heat_total": 457.195,
-    "aw_heat_split": 457.195,
-    "unmet_hours": 25.8
+    "app_sum": 1224.669,
+    "base_elec_sum": 1224.669,
+    "aw_heat_total": 472.363,
+    "aw_heat_split": 472.363,
+    "unmet_hours": 38.0,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -970,7 +1001,7 @@
    "occupied_days": 365,
    "summary": {
     "cook": 250.0,
-    "laundry": 530.0,
+    "laundry": 318.0,
     "plug": 328.5,
     "light": 197.335,
     "fridge": 1115.292,
@@ -979,18 +1010,19 @@
     "gas_dhw_kg": 109.423,
     "heat_th_base": 2317.987,
     "dhw_th": 1266.575,
-    "aw_heat": 786.131,
-    "aw_backup": 89.25,
+    "aw_heat": 778.954,
+    "aw_backup": 102.0,
     "aw_dhw": 567.973,
     "aw_cool": 146.415,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2421.127,
-    "base_elec_sum": 2421.127,
-    "aw_heat_total": 875.381,
-    "aw_heat_split": 875.381,
-    "unmet_hours": 86.0
+    "app_sum": 2209.127,
+    "base_elec_sum": 2209.127,
+    "aw_heat_total": 880.954,
+    "aw_heat_split": 880.954,
+    "unmet_hours": 141.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1001,7 +1033,7 @@
    "occupied_days": 110,
    "summary": {
     "cook": 75.0,
-    "laundry": 159.0,
+    "laundry": 95.4,
     "plug": 98.55,
     "light": 59.15,
     "fridge": 1115.292,
@@ -1010,18 +1042,19 @@
     "gas_dhw_kg": 32.999,
     "heat_th_base": 1484.247,
     "dhw_th": 381.962,
-    "aw_heat": 531.296,
-    "aw_backup": 86.25,
-    "aw_dhw": 268.616,
+    "aw_heat": 522.587,
+    "aw_backup": 109.5,
+    "aw_dhw": 235.791,
     "aw_cool": 59.811,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1506.992,
-    "base_elec_sum": 1506.992,
-    "aw_heat_total": 617.546,
-    "aw_heat_split": 617.546,
-    "unmet_hours": 49.5
+    "app_sum": 1443.392,
+    "base_elec_sum": 1443.392,
+    "aw_heat_total": 632.087,
+    "aw_heat_split": 632.087,
+    "unmet_hours": 72.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1032,7 +1065,7 @@
    "occupied_days": 182,
    "summary": {
     "cook": 125.0,
-    "laundry": 265.0,
+    "laundry": 159.0,
     "plug": 164.25,
     "light": 98.647,
     "fridge": 1115.292,
@@ -1041,18 +1074,19 @@
     "gas_dhw_kg": 54.641,
     "heat_th_base": 1775.338,
     "dhw_th": 632.474,
-    "aw_heat": 611.166,
-    "aw_backup": 100.5,
-    "aw_dhw": 356.994,
+    "aw_heat": 600.017,
+    "aw_backup": 129.0,
+    "aw_dhw": 336.759,
     "aw_cool": 87.602,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1768.189,
-    "base_elec_sum": 1768.189,
-    "aw_heat_total": 711.666,
-    "aw_heat_split": 711.666,
-    "unmet_hours": 65.8
+    "app_sum": 1662.189,
+    "base_elec_sum": 1662.189,
+    "aw_heat_total": 729.017,
+    "aw_heat_split": 729.017,
+    "unmet_hours": 96.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1063,7 +1097,7 @@
    "occupied_days": 255,
    "summary": {
     "cook": 175.0,
-    "laundry": 371.0,
+    "laundry": 222.6,
     "plug": 229.95,
     "light": 138.016,
     "fridge": 1115.292,
@@ -1072,18 +1106,19 @@
     "gas_dhw_kg": 76.495,
     "heat_th_base": 2054.089,
     "dhw_th": 885.428,
-    "aw_heat": 693.507,
-    "aw_backup": 114.0,
-    "aw_dhw": 439.013,
+    "aw_heat": 683.849,
+    "aw_backup": 136.5,
+    "aw_dhw": 429.804,
     "aw_cool": 119.223,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2029.258,
-    "base_elec_sum": 2029.258,
-    "aw_heat_total": 807.507,
-    "aw_heat_split": 807.507,
-    "unmet_hours": 81.8
+    "app_sum": 1880.858,
+    "base_elec_sum": 1880.858,
+    "aw_heat_total": 820.349,
+    "aw_heat_split": 820.349,
+    "unmet_hours": 119.5,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1094,7 +1129,7 @@
    "occupied_days": 36,
    "summary": {
     "cook": 35.0,
-    "laundry": 53.0,
+    "laundry": 43.99,
     "plug": 65.7,
     "light": 19.679,
     "fridge": 1115.292,
@@ -1103,18 +1138,19 @@
     "gas_dhw_kg": 21.664,
     "heat_th_base": 1142.601,
     "dhw_th": 250.765,
-    "aw_heat": 418.694,
-    "aw_backup": 51.0,
-    "aw_dhw": 225.444,
+    "aw_heat": 411.042,
+    "aw_backup": 75.0,
+    "aw_dhw": 160.898,
     "aw_cool": 31.657,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1288.671,
-    "base_elec_sum": 1288.671,
-    "aw_heat_total": 469.694,
-    "aw_heat_split": 469.694,
-    "unmet_hours": 28.0
+    "app_sum": 1279.661,
+    "base_elec_sum": 1279.661,
+    "aw_heat_total": 486.042,
+    "aw_heat_split": 486.042,
+    "unmet_hours": 44.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1125,7 +1161,7 @@
    "occupied_days": 365,
    "summary": {
     "cook": 350.0,
-    "laundry": 530.0,
+    "laundry": 439.9,
     "plug": 657.0,
     "light": 197.292,
     "fridge": 1115.292,
@@ -1134,18 +1170,19 @@
     "gas_dhw_kg": 218.847,
     "heat_th_base": 2458.987,
     "dhw_th": 2533.15,
-    "aw_heat": 832.865,
-    "aw_backup": 93.75,
+    "aw_heat": 821.341,
+    "aw_backup": 113.25,
     "aw_dhw": 1002.434,
     "aw_cool": 172.529,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2849.584,
-    "base_elec_sum": 2849.584,
-    "aw_heat_total": 926.615,
-    "aw_heat_split": 926.615,
-    "unmet_hours": 88.2
+    "app_sum": 2759.484,
+    "base_elec_sum": 2759.484,
+    "aw_heat_total": 934.591,
+    "aw_heat_split": 934.591,
+    "unmet_hours": 182.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1156,7 +1193,7 @@
    "occupied_days": 110,
    "summary": {
     "cook": 105.0,
-    "laundry": 159.0,
+    "laundry": 131.97,
     "plug": 197.1,
     "light": 59.075,
     "fridge": 1115.292,
@@ -1165,18 +1202,19 @@
     "gas_dhw_kg": 65.998,
     "heat_th_base": 1550.314,
     "dhw_th": 763.925,
-    "aw_heat": 547.549,
-    "aw_backup": 87.0,
-    "aw_dhw": 398.549,
+    "aw_heat": 536.407,
+    "aw_backup": 114.75,
+    "aw_dhw": 367.744,
     "aw_cool": 71.437,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1635.467,
-    "base_elec_sum": 1635.467,
-    "aw_heat_total": 634.549,
-    "aw_heat_split": 634.549,
-    "unmet_hours": 53.0
+    "app_sum": 1608.437,
+    "base_elec_sum": 1608.437,
+    "aw_heat_total": 651.157,
+    "aw_heat_split": 651.157,
+    "unmet_hours": 83.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1187,7 +1225,7 @@
    "occupied_days": 182,
    "summary": {
     "cook": 175.0,
-    "laundry": 265.0,
+    "laundry": 219.95,
     "plug": 328.5,
     "light": 98.584,
     "fridge": 1115.292,
@@ -1196,18 +1234,19 @@
     "gas_dhw_kg": 109.283,
     "heat_th_base": 1884.038,
     "dhw_th": 1264.947,
-    "aw_heat": 647.66,
-    "aw_backup": 104.25,
-    "aw_dhw": 575.887,
+    "aw_heat": 633.645,
+    "aw_backup": 141.75,
+    "aw_dhw": 554.482,
     "aw_cool": 99.44,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 1982.376,
-    "base_elec_sum": 1982.376,
-    "aw_heat_total": 751.91,
-    "aw_heat_split": 751.91,
-    "unmet_hours": 69.8
+    "app_sum": 1937.326,
+    "base_elec_sum": 1937.326,
+    "aw_heat_total": 775.395,
+    "aw_heat_split": 775.395,
+    "unmet_hours": 125.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1218,7 +1257,7 @@
    "occupied_days": 255,
    "summary": {
     "cook": 245.0,
-    "laundry": 371.0,
+    "laundry": 307.93,
     "plug": 459.9,
     "light": 137.989,
     "fridge": 1115.292,
@@ -1227,18 +1266,19 @@
     "gas_dhw_kg": 152.99,
     "heat_th_base": 2216.727,
     "dhw_th": 1770.857,
-    "aw_heat": 741.843,
-    "aw_backup": 129.75,
-    "aw_dhw": 746.89,
+    "aw_heat": 732.375,
+    "aw_backup": 147.0,
+    "aw_dhw": 737.856,
     "aw_cool": 137.802,
     "aw_standby": 87.6
    },
    "check": {
-    "app_sum": 2329.181,
-    "base_elec_sum": 2329.181,
-    "aw_heat_total": 871.593,
-    "aw_heat_split": 871.593,
-    "unmet_hours": 91.0
+    "app_sum": 2266.111,
+    "base_elec_sum": 2266.111,
+    "aw_heat_total": 879.375,
+    "aw_heat_split": 879.375,
+    "unmet_hours": 159.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1258,18 +1298,19 @@
     "gas_dhw_kg": 32.497,
     "heat_th_base": 1140.16,
     "dhw_th": 376.148,
-    "aw_heat": 419.152,
-    "aw_backup": 50.25,
-    "aw_dhw": 267.349,
+    "aw_heat": 410.697,
+    "aw_backup": 75.0,
+    "aw_dhw": 200.322,
     "aw_cool": 34.122,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 1328.544,
     "base_elec_sum": 1328.544,
-    "aw_heat_total": 469.402,
-    "aw_heat_split": 469.402,
-    "unmet_hours": 27.5
+    "aw_heat_total": 485.697,
+    "aw_heat_split": 485.697,
+    "unmet_hours": 48.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1289,8 +1330,8 @@
     "gas_dhw_kg": 328.27,
     "heat_th_base": 2547.995,
     "dhw_th": 3799.725,
-    "aw_heat": 868.915,
-    "aw_backup": 80.25,
+    "aw_heat": 855.87,
+    "aw_backup": 102.75,
     "aw_dhw": 1430.57,
     "aw_cool": 189.564,
     "aw_standby": 87.6
@@ -1298,9 +1339,10 @@
    "check": {
     "app_sum": 3248.212,
     "base_elec_sum": 3248.212,
-    "aw_heat_total": 949.165,
-    "aw_heat_split": 949.165,
-    "unmet_hours": 82.8
+    "aw_heat_total": 958.62,
+    "aw_heat_split": 958.62,
+    "unmet_hours": 216.0,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1320,18 +1362,19 @@
     "gas_dhw_kg": 98.997,
     "heat_th_base": 1575.165,
     "dhw_th": 1145.887,
-    "aw_heat": 558.625,
-    "aw_backup": 99.0,
-    "aw_dhw": 533.575,
+    "aw_heat": 546.144,
+    "aw_backup": 129.75,
+    "aw_dhw": 503.683,
     "aw_cool": 75.856,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 1755.072,
     "base_elec_sum": 1755.072,
-    "aw_heat_total": 657.625,
-    "aw_heat_split": 657.625,
-    "unmet_hours": 57.5
+    "aw_heat_total": 675.894,
+    "aw_heat_split": 675.894,
+    "unmet_hours": 106.2,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1351,18 +1394,19 @@
     "gas_dhw_kg": 163.924,
     "heat_th_base": 1912.867,
     "dhw_th": 1897.421,
-    "aw_heat": 652.165,
-    "aw_backup": 108.0,
-    "aw_dhw": 791.291,
+    "aw_heat": 637.434,
+    "aw_backup": 143.25,
+    "aw_dhw": 770.608,
     "aw_cool": 109.733,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 2181.55,
     "base_elec_sum": 2181.55,
-    "aw_heat_total": 760.165,
-    "aw_heat_split": 760.165,
-    "unmet_hours": 71.0
+    "aw_heat_total": 780.684,
+    "aw_heat_split": 780.684,
+    "unmet_hours": 136.8,
+    "comp_peak_kw": 3.91
    }
   },
   {
@@ -1382,18 +1426,19 @@
     "gas_dhw_kg": 229.485,
     "heat_th_base": 2256.109,
     "dhw_th": 2656.285,
-    "aw_heat": 757.51,
-    "aw_backup": 127.5,
-    "aw_dhw": 1054.3,
+    "aw_heat": 744.276,
+    "aw_backup": 156.0,
+    "aw_dhw": 1046.286,
     "aw_cool": 144.393,
     "aw_standby": 87.6
    },
    "check": {
     "app_sum": 2608.243,
     "base_elec_sum": 2608.243,
-    "aw_heat_total": 885.01,
-    "aw_heat_split": 885.01,
-    "unmet_hours": 86.0
+    "aw_heat_total": 900.276,
+    "aw_heat_split": 900.276,
+    "unmet_hours": 192.8,
+    "comp_peak_kw": 3.91
    }
   }
  ]
