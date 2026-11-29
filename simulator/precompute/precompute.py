@@ -32,25 +32,39 @@ USE_EVENTS = True   # 가전 개별 이벤트화 (조리/식세기/세탁). Fals
 USE_EVENTS_V2 = True  # 수정3: 끼니 기반 조리, 깨어있는 시간 세탁/식세기
 USE_DHW_V2 = True     # 수정3: 상수도 수온 연동, 탱크 히스테리시스+대기손실
 USE_V4 = True         # 수정4: 빈집 급탕 보온 중지, 세탁·식세기 인원 비례, AWHP 압축기 공유(급탕 우선)
+USE_V5 = True         # 수정5: 내부 발열 재구성(사람 상태별+가전), 냉방 잠열(현열비)
+APPLIANCE_GAIN_FRAC = {
+    "cooking": 0.5,
+    "dishwasher": 0.3,
+    "laundry": 0.3,
+    "plug": 1.0,
+    "lighting": 1.0,
+    "fridge": 1.0,
+    "vent_standby": 1.0,
+}
 
 REGIONS = {
     "kr_central": {"label": "한국 중부 · 춘천", "country_dir": "korea",
                    "weather": "korea/source/tmy_chuncheon_471010_15min.csv",
                    "lat": 37.9025, "lon": 127.7358, "tz": "Asia/Seoul",
+                   "cooling_shr": 0.75,
                    "weather_src": "Climate.OneBuilding 춘천 471010 TMYx 2009-2023"},
     "us_la": {"label": "미국 캘리포니아 · LA", "country_dir": "korea",
               "weather": "california/source/tmy_la_722950_15min.csv", "lat": 33.938, "lon": -118.389, "tz": "Etc/GMT+8",
               "weather_src": "Climate.OneBuilding Los Angeles Intl AP 722950 TMYx 2009-2023",
               "kosis_dir": "california/source/tus_kosis", "holidays": ("US", "CA"), "cooling_months": [6, 7, 8, 9, 10],
+              "cooling_shr": 0.90,
               "tus_src": "BLS ATUS 캘리포니아 15세 이상(2015-2019, 2022-2025)"},
     "au_mel": {"label": "호주 · 멜버른", "country_dir": "korea",
                "weather": "australia/source/tmy_melbourne_948660_15min.csv", "lat": -37.6656, "lon": 144.8322, "tz": "Etc/GMT-10",
                "weather_src": "Climate.OneBuilding Melbourne Intl AP 948660 TMYx 2009-2023",
                "kosis_dir": "australia/source/tus_kosis", "holidays": ("AU", "VIC"), "cooling_months": [12, 1, 2, 3],
+               "cooling_shr": 0.90,
                "tus_src": "ATUS 캘리포니아 시간대 모양 + ABS TUS 2024 하루 총량·근무 시간대"},
     "kr_south": {"label": "한국 남부 · 광주", "country_dir": "korea",
                  "weather": "korea/source/tmy_gwangju_471560_15min.csv",
                  "lat": 35.1731, "lon": 126.8917, "tz": "Asia/Seoul",
+                 "cooling_shr": 0.75,
                  "weather_src": "Climate.OneBuilding 광주 471560 TMYx 2009-2023"},
 }
 HOUSES = ["MONO Core 54", "MONO Core 72", "DUO Max 45"]
@@ -109,13 +123,20 @@ def run_combo(args, out_root=None):
                               appliance_events=USE_EVENTS, appliance_events_v2=USE_EVENTS_V2,
                               appliance_events_v3=(USE_EVENTS_V2 and USE_V4))
     tus = model.simulate_year(occupancy_rate=rate)
-    q_occ_w = tus["occupants_active_15min"] * 80.0
+    ap = tus["appliance_15min"]
     sleeping = (np.array(tus["persons_state_15min"]) == 2).sum(axis=0).astype(float)
+    if USE_V5:
+        q_people_w = 80.0 * tus["occupants_active_15min"] + 50.0 * sleeping
+        q_app_w = sum(np.asarray(ap[k], dtype=float) * (1000.0 * frac) for k, frac in APPLIANCE_GAIN_FRAC.items())
+        q_int_w = q_people_w + q_app_w
+    else:
+        q_int_w = tus["occupants_active_15min"] * 80.0
     t_in_base, q_heat_kw, q_cool_kw, t_set = simulate_thermal_5r1c(
         house_config=h_cfg, temp_air=weather_df["temp_air"].values, ghi=weather_df["ghi"].values,
-        occupant_presence=tus["is_occupied_15min"].astype(float), internal_heat_gain_w=q_occ_w,
+        occupant_presence=tus["is_occupied_15min"].astype(float), internal_heat_gain_w=q_int_w,
         is_occupied_day=tus["is_occupied_day_365"], heat_setpoint_schedule=tus["heat_setpoint_15min"],
-        occupants_active=tus["occupants_active_15min"], occupants_sleeping=sleeping, passive=pas)
+        occupants_active=tus["occupants_active_15min"], occupants_sleeping=sleeping, passive=pas,
+        builtin_occupant_gain=(not USE_V5))
 
     # ---- Step2 (pipeline.run_step2_thermal 와 동일) ----
     cop_cool = _v(equip["awhp_system"].get("cop_cool_nominal", 4.4), 4.4)
@@ -151,20 +172,23 @@ def run_combo(args, out_root=None):
     p_cool_base = np.where(q_cool_kw > 0, q_cool_kw / cop_cool, 0.0)
     aw = simulate_awhp_space_heating_with_capacity_bound(
         house_config=h_cfg, temp_air=weather_df["temp_air"].values, ghi=weather_df["ghi"].values,
-        occupant_presence=tus["is_occupied_15min"].astype(float), internal_heat_gain_w=q_occ_w,
+        occupant_presence=tus["is_occupied_15min"].astype(float), internal_heat_gain_w=q_int_w,
         is_occupied_day=tus["is_occupied_day_365"], heat_setpoint_schedule=tus["heat_setpoint_15min"],
         occupants_active=tus["occupants_active_15min"], occupants_sleeping=sleeping,
-        awhp_cfg=equip["awhp_system"], dt_sec=900.0, passive=pas, dhw_time_share=dhw_share)
+        awhp_cfg=equip["awhp_system"], dt_sec=900.0, passive=pas, dhw_time_share=dhw_share,
+        builtin_occupant_gain=(not USE_V5))
     standby_kw = _v(equip["awhp_system"].get("standby_power_w", 10.0), 10.0) / 1000.0
 
-    ap = tus["appliance_15min"]
+    shr = float(reg.get("cooling_shr", 1.0)) if USE_V5 else 1.0
+    p_cool_base_ch = (p_cool_base / shr) if USE_V5 else p_cool_base
+    p_cool_aw_ch = (aw["p_cooling_kw"] / shr) if USE_V5 else aw["p_cooling_kw"]
     ch = {
         "cook": hourly_sum(ap["cooking"]),
         "laundry": hourly_sum(np.asarray(ap["dishwasher"]) + np.asarray(ap["laundry"])),
         "plug": hourly_sum(ap["plug"]),
         "light": hourly_sum(ap["lighting"]),
         "fridge": hourly_sum(np.asarray(ap["fridge"]) + np.asarray(ap["vent_standby"])),
-        "cool_base": hourly_sum(p_cool_base),
+        "cool_base": hourly_sum(p_cool_base_ch),
         "gas_heat_kg": hourly_sum(q_heat_kw) / (boiler_eff * kwh_per_kg),
         "gas_dhw_kg": hourly_sum(q_dhw_kw) / (boiler_eff * kwh_per_kg),
         "heat_th_base": hourly_sum(q_heat_kw),
@@ -172,7 +196,7 @@ def run_combo(args, out_root=None):
         "aw_heat": hourly_sum(aw["p_comp_kw"]) if "p_comp_kw" in aw else hourly_sum(aw["p_heating_total_kw"]),
         "aw_backup": hourly_sum(aw["p_backup_kw"]) if "p_backup_kw" in aw else np.zeros(8760),
         "aw_dhw": hourly_sum(p_dhw_aw),
-        "aw_cool": hourly_sum(aw["p_cooling_kw"]),
+        "aw_cool": hourly_sum(p_cool_aw_ch),
         "aw_standby": np.full(8760, standby_kw),
         "t_in_base": hourly_mean(t_in_base),
         "t_in_aw": hourly_mean(aw["t_indoor"]),
@@ -217,6 +241,9 @@ def run_combo(args, out_root=None):
     if USE_V4:
         p_comp_15m = aw["p_comp_kw"] if "p_comp_kw" in aw else aw["p_heating_total_kw"]
         chk["comp_peak_kw"] = round(float(np.max(p_comp_15m + p_dhw_aw)), 6)
+    if USE_V5:
+        chk["q_int_people_kwh"] = float(np.sum(q_people_w) * (DT / 1000.0))
+        chk["q_int_appliance_kwh"] = float(np.sum(q_app_w) * (DT / 1000.0))
     rec = {"key": key, "house": h_name, "occ": occ, "rate": rate,
            "scales": scales, "occupied_days": int(np.sum(tus["is_occupied_day_365"])),
            "summary": summ,
@@ -249,7 +276,11 @@ def write_meta(region):
             "dhw_model": "tank-v3" if (USE_DHW_V2 and USE_V4) else ("tank-v2" if USE_DHW_V2 else "tank-v1"),
             "hvac_model": "shared-compressor-v1" if USE_V4 else "independent",
             "cooking_annual_kwh_by_occ": {1: 250, 2: 350, 3: 420} if USE_EVENTS_V2 else {1: 420, 2: 420, 3: 420},
-            "laundry_scale_by_occ": {int(k): v for k, v in LAUNDRY_DISH_SCALE_BY_OCC.items()} if USE_V4 else {1: 1.0, 2: 1.0, 3: 1.0}}
+            "laundry_scale_by_occ": {int(k): v for k, v in LAUNDRY_DISH_SCALE_BY_OCC.items()} if USE_V4 else {1: 1.0, 2: 1.0, 3: 1.0},
+            "gain_model": "state-appliance-v1" if USE_V5 else "legacy",
+            "cooling_latent": "shr-v1" if USE_V5 else "sensible-only",
+            "appliance_gain_frac": dict(APPLIANCE_GAIN_FRAC) if USE_V5 else {},
+            "cooling_shr": reg["cooling_shr"] if USE_V5 else 1.0}
     out = ROOT / "simulator" / "data" / region
     out.mkdir(parents=True, exist_ok=True)
     (out / "meta.js").write_text("SCDATA.meta(" + json.dumps(meta, ensure_ascii=False) + ");\n", encoding="utf-8")

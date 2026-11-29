@@ -27,6 +27,7 @@ def simulate_thermal_5r1c(
     occupants_active: np.ndarray = None,
     occupants_sleeping: np.ndarray = None,
     passive: Dict = None,
+    builtin_occupant_gain: bool = True,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Simulates 15-minute building thermal dynamics over 35,040 timesteps.
 
@@ -81,8 +82,11 @@ def simulate_thermal_5r1c(
     f_frame = 0.85
     q_sol = ghi * window_area * shgc * f_frame
 
-    occupants = float(house_config["occupants"])
-    q_occ = occupant_presence * occupants * 80.0
+    if builtin_occupant_gain:
+        occupants = float(house_config["occupants"])
+        q_occ = occupant_presence * occupants * 80.0
+    else:
+        q_occ = 0.0
     q_gains = q_sol + q_occ + internal_heat_gain_w
 
     day_indices = np.arange(n) // 96

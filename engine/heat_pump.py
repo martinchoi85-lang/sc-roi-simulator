@@ -477,6 +477,7 @@ def simulate_awhp_space_heating_with_capacity_bound(
     dt_sec: float = 900.0,
     passive: Dict[str, Any] = None,
     dhw_time_share: Optional[np.ndarray] = None,
+    builtin_occupant_gain: bool = True,
 ) -> Dict[str, Any]:
     """Simulates 5R1C space heating with HM091HF maximum capacity bound and 3kW backup heater.
 
@@ -520,8 +521,11 @@ def simulate_awhp_space_heating_with_capacity_bound(
 
     f_frame = 0.85
     q_sol = ghi * window_area * shgc * f_frame
-    occupants = float(house_config.get("occupants", 2))
-    q_occ = occupant_presence * occupants * 80.0
+    if builtin_occupant_gain:
+        occupants = float(house_config.get("occupants", 2))
+        q_occ = occupant_presence * occupants * 80.0
+    else:
+        q_occ = 0.0
     q_gains = q_sol + q_occ + internal_heat_gain_w
 
     day_indices = np.arange(n) // 96
