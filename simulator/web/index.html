@@ -77,6 +77,8 @@
     <div class="row" id="noneRow"><label></label><div class="hint">역송 불가: ESS를 채우고 남은 PV는 버림(상계·매전 수익 없음)</div></div>
     <div class="row" id="touExpRow"><label>TOU 매전 단가</label><div class="inl">해당 시간대 수전 단가의 <input type="text" data-k="touExportPct" inputmode="decimal"> %</div></div>
     <div class="row" id="essModeRow"><label>ESS 운전</label><div class="seg" data-k="essMode"></div></div>
+    <div class="row" id="essFcRow"><label>예측 방식</label><div class="seg" data-k="essForecast"></div></div>
+    <div class="row" id="essSigmaRow"><label>일 PV 예측 오차</label><div class="inl">σ <input type="text" data-k="essFcSigma" inputmode="decimal"> %</div></div>
     <div class="row" id="gridChgRow"><label></label><label class="chk"><input type="checkbox" data-k="gridCharge"> 경부하 시간 계통 충전 허용</label></div>
     <div class="row"><label>전기요금 인상</label><div class="slider" data-k="escE" data-min="0" data-max="10" data-step="0.5" data-unit="%/년"></div></div>
     <div class="row"><label>가스요금 인상</label><div class="slider" data-k="escG" data-min="0" data-max="10" data-step="0.5" data-unit="%/년"></div></div>
@@ -92,6 +94,7 @@
   <div class="autonote">조건을 바꾸면 바로 다시 계산됩니다.</div>
   <div class="kpis" id="kpis"></div>
   <div class="badges" id="badges"></div>
+  <div class="card" id="essSmartCard" style="display:none"></div>
   <div class="grid2">
     <div class="card">
       <div class="ct">누적 순이익 <span class="sub">(누적 이득 − 누적 CAPEX)</span></div>

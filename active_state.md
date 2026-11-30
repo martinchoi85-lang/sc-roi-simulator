@@ -1,13 +1,21 @@
-# active_state — PC 간 작업 상태 (마지막 갱신: 2026-11-29, mini PC)
+# active_state — PC 간 작업 상태 (마지막 갱신: 2026-11-30, mini PC)
 
 이 저장소는 메인 PC(martin85pc, `D:\Projects\smart-cottage-roi-simulator`)와 mini PC(desktop-3kg17jf, `C:\Users\MartinChoi\Documents\WorkSpace\sc_roi`)에서 번갈아 작업한다.
 **다른 PC에서 작업을 시작하기 전에 이 파일부터 읽는다.** 먼저 `git fetch` 후 `git log --oneline origin/simulator..simulator`가 비어 있는지 확인하고 `git pull --ff-only origin simulator`.
 
-## 현재 브랜치 상태 (2026-11-29)
-- `origin/simulator` = `origin/main`: … → 5bf9e7e (mini PC 화면 작업) → 71a8e1d (수정 4, 메인 PC) → dfcd1af (수정 5, 메인 PC) → (이 파일과 같은 커밋: 가정·출처 탭 문구 + 데이터 노트 v3, mini PC).
+## 현재 브랜치 상태 (2026-11-30)
+- `origin/simulator` = `origin/main`: … → dfcd1af (수정 5) → db0096f (데이터 v3 노트) → (이 커밋: 수정 6·6-1 HEMS ESS 스마트 운전, mini PC).
 - push는 사용자가 함: `git push origin simulator` + `git push origin simulator:main`.
 - mini PC의 버린 노트 커밋 edf0156은 로컬 브랜치 `backup/mini-edf0156-20261120`에만 보관(push 안 함).
-- 메인 PC는 다음 작업 전에 pull 필요(이 커밋이 mini PC에서 만들어짐).
+- 메인 PC는 다음 작업 전에 pull 필요.
+
+## 수정 6 · 6-1 요약 (엔진 · UI · 검증, 2026-11-30)
+- `essMode: 'smart'` (TOU 요금제 · 계통 연결 · 비-월상계일 때 48시간 DP 가치함수 `ESS_DP_LEVELS=40` + 매시간 선형 보간 실행, `perfect`/`noisy σ=20%`/`persist` 예측). 월 상계(`net`)·비-TOU·오프그리드는 `self`와 동일 경로.
+- 화면: 운전 방식 선택·예측 방식·σ 입력, 1년 차 전기 비용 비교 카드(`min(self, rule)` 대비 절감), 가정·출처 탭 문서화.
+- 검증(`simulator/tests/check_v6.js` → `simulator/docs/수정6_ESS스마트운전_검증.md`):
+  - 기존 21개 회귀 최대 차이 `0`, 27개 JS↔Python 교차검증 최대 차이 `4.47e-8` (< `1e-3`).
+  - 물리 점검(1·20년 차) 위반 0건, 케이스 1~4 값 순서(`smartPerfect ≤ min(self, rule) + tol`) 전부 PASS, 결정론·대체 경로(`kr_prog`, `kr_tou·net`) 차이 `0`.
+  - 속도(Intel N100): smart 1~4 `3,355~8,986 ms` (20단계 시 `1,613~2,867 ms`), 격자 수렴(40 vs 80) 케이스 1 `0.002%`, 케이스 3 `0.228%` ⚠.
 
 ## 데이터 버전 (사전계산, 메인 PC에서 실행)
 | 단계 | 커밋 | 상수 | 내용 |
