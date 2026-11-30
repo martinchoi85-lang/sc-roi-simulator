@@ -139,32 +139,40 @@ def plan_day(d, fc_load, fc_pv, price, exp_val, gc, pre):
     cap, pm, ec, ed, L, M, ds, s_grid, c_mat, u_mat, net_ess, base_feas = pre
     Vnext = np.zeros(M, dtype=np.float64)
     Vout = [None] * 25
-    zeros = np.zeros(M, dtype=np.float64)
     for k in range(ESS_DP_HORIZON - 1, -1, -1):
         h = (d * 24 + k) % 8760
         lf = fc_load[h]; pf = fc_pv[h]; prh = price[h]; evh = exp_val[h]
-        sur = max(0.0, pf - lf); def_ = max(0.0, lf - pf)
-        c_max = pm if gc else min(pm, sur); u_max = min(pm, def_)
-        def eval_vec(c, u, vn):
-            ng = (lf - pf) + c - u
-            sc = np.where(ng > 0.0, ng * prh, 0.0) - np.where(ng < 0.0, (-ng) * evh, 0.0)
-            return np.floor((np.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9
-        q1 = eval_vec(zeros, zeros, Vnext)
-        c2 = np.minimum(sur, np.minimum(pm, (cap - s_grid) / ec))
-        q2 = eval_vec(c2, zeros, interp_vec(Vnext, np.minimum(cap, s_grid + c2 * ec), cap, L, ds))
-        u3 = np.minimum(def_, np.minimum(pm, s_grid * ed))
-        q3 = eval_vec(zeros, u3, interp_vec(Vnext, np.maximum(0.0, s_grid - u3 / ed), cap, L, ds))
+        base_ng = lf - pf
+        sur = -base_ng if base_ng < 0.0 else 0.0
+        def_ = base_ng if base_ng > 0.0 else 0.0
+        c_max = pm if gc else (sur if sur < pm else pm)
+        u_max = def_ if def_ < pm else pm
+        sc1 = (base_ng * prh if base_ng > 0.0 else 0.0) - ((-base_ng) * evh if base_ng < 0.0 else 0.0)
+        Vcurr = np.floor((math.floor(sc1 * 1e9 + 0.5) / 1e9 + Vnext) * 1e9 + 0.5) / 1e9
+        if sur > 0.0:
+            c2 = np.minimum(sur, np.minimum(pm, (cap - s_grid) / ec))
+            ng2 = base_ng + c2
+            sc2 = np.where(ng2 > 0.0, ng2 * prh, 0.0) - np.where(ng2 < 0.0, (-ng2) * evh, 0.0)
+            q2 = np.floor((np.floor(sc2 * 1e9 + 0.5) / 1e9 + interp_vec(Vnext, np.minimum(cap, s_grid + c2 * ec), cap, L, ds)) * 1e9 + 0.5) / 1e9
+            Vcurr = np.minimum(Vcurr, q2)
+        if def_ > 0.0:
+            u3 = np.minimum(def_, np.minimum(pm, s_grid * ed))
+            ng3 = base_ng - u3
+            sc3 = np.where(ng3 > 0.0, ng3 * prh, 0.0) - np.where(ng3 < 0.0, (-ng3) * evh, 0.0)
+            q3 = np.floor((np.floor(sc3 * 1e9 + 0.5) / 1e9 + interp_vec(Vnext, np.maximum(0.0, s_grid - u3 / ed), cap, L, ds)) * 1e9 + 0.5) / 1e9
+            Vcurr = np.minimum(Vcurr, q3)
         feas = base_feas & (u_mat <= u_max + 1e-9)
         if not gc: feas = feas & (c_mat <= c_max + 1e-9)
-        ng4 = (lf - pf) + net_ess
+        ng4 = base_ng + net_ess
         sc4 = np.where(ng4 > 0.0, ng4 * prh, 0.0) - np.where(ng4 < 0.0, (-ng4) * evh, 0.0)
         q4_mat = np.floor((np.floor(sc4 * 1e9 + 0.5) / 1e9 + Vnext[None, :]) * 1e9 + 0.5) / 1e9
         q4_mat[~feas] = np.inf
-        q4 = np.min(q4_mat, axis=1)
-        Vcurr = np.minimum(np.minimum(q1, q2), np.minimum(q3, q4))
+        Vcurr = np.minimum(Vcurr, np.min(q4_mat, axis=1))
         if gc:
             c5 = np.minimum(pm, (cap - s_grid) / ec)
-            q5 = eval_vec(c5, zeros, interp_vec(Vnext, np.minimum(cap, s_grid + c5 * ec), cap, L, ds))
+            ng5 = base_ng + c5
+            sc5 = np.where(ng5 > 0.0, ng5 * prh, 0.0) - np.where(ng5 < 0.0, (-ng5) * evh, 0.0)
+            q5 = np.floor((np.floor(sc5 * 1e9 + 0.5) / 1e9 + interp_vec(Vnext, np.minimum(cap, s_grid + c5 * ec), cap, L, ds)) * 1e9 + 0.5) / 1e9
             Vcurr = np.minimum(Vcurr, q5)
         if 1 <= k <= 24: Vout[k] = Vcurr.copy()
         Vnext = Vcurr
@@ -230,25 +238,40 @@ def run(region, c, D):
         exp_val = None
     fc_mode_def = P.get('essForecast', 'noisy')
     fc_sigma = P.get('essFcSigma', 20)
-    eff_mode_def = 'self' if (P['essMode'] == 'smart' and P['exportMode'] == 'net') else P['essMode']
+    if P['essMode'] == 'smart':
+        if price is None: eff_mode_def = 'idle' if P['exportMode'] == 'net' else 'self'
+        elif P['exportMode'] == 'net': eff_mode_def = 'self'
+        else: eff_mode_def = 'smart'
+    else:
+        eff_mode_def = P['essMode']
     pv_mult_def = pv_noise_factors(fc_sigma, ESS_FC_SEED) if (price is not None and eff_mode_def == 'smart' and fc_mode_def == 'noisy') else None
     gross = kw*C['pvPerKw']+ek*C['essPerKwh']+(C['awhp'] if c['awhp'] else 0)+(C['hems'] if hm['on'] and C['hemsInclude'] else 0)+(C['misc'] if (kw>0 or ek>0 or c['awhp']) else 0)
     sub = (C['subPV'] if kw>0 else 0)+(C['subESS'] if ek>0 else 0)+(C['subAWHP'] if c['awhp'] else 0)+(C['subHEMS'] if hm['on'] and C['hemsInclude'] else 0)
     inv = max(C['invMin'], C['invPerKw']*max(kw, ek*P['essCrate'] if ek>0 else 0)) if (kw>0 or ek>0) else 0
     bB,_ = bill(eB, np.zeros(8760), P, T, K, {'c':0})
+    disp_memo = {}
     def disp(pv, cap, soc, L=None, mode_ov=None, fc_ov=None):
         LL = load_ if L is None else L
         pm=cap*P['essCrate']; e=math.sqrt(P['essRte']); imp=np.zeros(8760); exp=np.zeros(8760); soc=min(soc,cap)
         mode = eff_mode_def if mode_ov is None else mode_ov
+        if mode == 'idle':
+            net = LL - pv
+            return np.maximum(0.0, net), np.maximum(0.0, -net), soc
         if mode == 'smart' and price is not None and cap > 0:
             fc_mode = fc_mode_def if fc_ov is None else fc_ov
+            L_dp = P.get('essDpLevels', ESS_DP_LEVELS); M_dp = L_dp + 1; ds = cap / L_dp
+            gc = bool(P['gridCharge'])
+            mkey = (cap, pm, e, soc, fc_mode, fc_sigma if fc_mode == 'noisy' else 0, gc, L_dp, id(LL), id(pv))
+            if mkey in disp_memo:
+                cl, cp, r_imp, r_exp, r_soc = disp_memo[mkey]
+                if np.array_equal(cl, LL) and np.array_equal(cp, pv):
+                    return r_imp.copy(), r_exp.copy(), r_soc
             fc_load = LL if fc_mode == 'perfect' else rolling_7d_load(LL)
             if fc_mode == 'perfect': fc_pv = pv
             elif fc_mode == 'persist': fc_pv = np.roll(pv.reshape(365, 24), 1, axis=0).reshape(8760)
             else:
                 mult = pv_mult_def if pv_mult_def is not None else pv_noise_factors(fc_sigma, ESS_FC_SEED)
                 fc_pv = (pv.reshape(365, 24) * mult[:, None]).reshape(8760)
-            L_dp = P.get('essDpLevels', ESS_DP_LEVELS); M_dp = L_dp + 1; ds = cap / L_dp
             s_grid = np.arange(M_dp, dtype=np.float64) * ds; s_grid[L_dp] = cap
             delta = s_grid[None, :] - s_grid[:, None]
             c_mat = np.where(delta > 0.0, delta / e, 0.0)
@@ -256,43 +279,54 @@ def run(region, c, D):
             net_ess = c_mat - u_mat
             base_feas = (c_mat <= pm + 1e-9) & (u_mat <= pm + 1e-9) & (~np.eye(M_dp, dtype=bool))
             pre = (cap, pm, e, e, L_dp, M_dp, ds, s_grid, c_mat, u_mat, net_ess, base_feas)
-            gc = bool(P['gridCharge'])
-            self_use = 0.0
+            soc0_in = soc
             for d in range(365):
                 V = plan_day(d, fc_load, fc_pv, price, exp_val, gc, pre)
                 for k in range(24):
                     h = d * 24 + k; lf = LL[h]; pf = pv[h]; prh = price[h]; evh = exp_val[h]
-                    sur = max(0.0, pf - lf); def_ = max(0.0, lf - pf)
+                    base_ng = lf - pf
+                    sur = -base_ng if base_ng < 0.0 else 0.0; def_ = base_ng if base_ng > 0.0 else 0.0
                     c_max = pm if gc else min(pm, sur); u_max = min(pm, def_)
                     Vk1 = V[k + 1]
-                    best_q = math.inf; best_c = 0.0; best_u = 0.0
-                    def try_act(c_v, u_v, vn):
-                        nonlocal best_q, best_c, best_u
-                        ng_ = (lf - pf) + c_v - u_v
-                        sc_ = (ng_ * prh if ng_ > 0.0 else 0.0) - ((-ng_) * evh if ng_ < 0.0 else 0.0)
-                        q_ = r9(r9(sc_) + vn)
-                        if q_ < best_q: best_q = q_; best_c = c_v; best_u = u_v
-                    try_act(0.0, 0.0, interp_scalar(Vk1, soc, cap, L_dp, ds))
-                    c2 = min(sur, pm, (cap - soc) / e)
-                    try_act(c2, 0.0, interp_scalar(Vk1, min(cap, soc + c2 * e), cap, L_dp, ds))
-                    u3 = min(def_, pm, soc * e)
-                    try_act(0.0, u3, interp_scalar(Vk1, max(0.0, soc - u3 / e), cap, L_dp, ds))
+                    sc1 = (base_ng * prh if base_ng > 0.0 else 0.0) - ((-base_ng) * evh if base_ng < 0.0 else 0.0)
+                    best_q = r9(r9(sc1) + interp_scalar(Vk1, soc, cap, L_dp, ds))
+                    best_c = 0.0; best_u = 0.0
+                    if sur > 0.0:
+                        c2 = min(sur, pm, (cap - soc) / e); ng2 = base_ng + c2
+                        sc2 = (ng2 * prh if ng2 > 0.0 else 0.0) - ((-ng2) * evh if ng2 < 0.0 else 0.0)
+                        q2 = r9(r9(sc2) + interp_scalar(Vk1, min(cap, soc + c2 * e), cap, L_dp, ds))
+                        if q2 < best_q: best_q = q2; best_c = c2; best_u = 0.0
+                    if def_ > 0.0:
+                        u3 = min(def_, pm, soc * e); ng3 = base_ng - u3
+                        sc3 = (ng3 * prh if ng3 > 0.0 else 0.0) - ((-ng3) * evh if ng3 < 0.0 else 0.0)
+                        q3 = r9(r9(sc3) + interp_scalar(Vk1, max(0.0, soc - u3 / e), cap, L_dp, ds))
+                        if q3 < best_q: best_q = q3; best_c = 0.0; best_u = u3
                     for j in range(M_dp):
                         sj = s_grid[j]
                         if abs(sj - soc) <= 1e-12: continue
                         if sj < soc:
                             u4 = (soc - sj) * e
-                            if u4 <= u_max + 1e-9: try_act(0.0, u4, float(Vk1[j]))
+                            if u4 <= u_max + 1e-9:
+                                ng4 = base_ng - u4
+                                sc4 = (ng4 * prh if ng4 > 0.0 else 0.0) - ((-ng4) * evh if ng4 < 0.0 else 0.0)
+                                q4 = r9(r9(sc4) + float(Vk1[j]))
+                                if q4 < best_q: best_q = q4; best_c = 0.0; best_u = u4
                         else:
                             c4 = (sj - soc) / e
-                            if c4 <= c_max + 1e-9: try_act(c4, 0.0, float(Vk1[j]))
+                            if c4 <= c_max + 1e-9:
+                                ng4 = base_ng + c4
+                                sc4 = (ng4 * prh if ng4 > 0.0 else 0.0) - ((-ng4) * evh if ng4 < 0.0 else 0.0)
+                                q4 = r9(r9(sc4) + float(Vk1[j]))
+                                if q4 < best_q: best_q = q4; best_c = c4; best_u = 0.0
                     if gc:
-                        c5 = min(pm, (cap - soc) / e)
-                        try_act(c5, 0.0, interp_scalar(Vk1, min(cap, soc + c5 * e), cap, L_dp, ds))
-                    self_use += min(lf, pf)
+                        c5 = min(pm, (cap - soc) / e); ng5 = base_ng + c5
+                        sc5 = (ng5 * prh if ng5 > 0.0 else 0.0) - ((-ng5) * evh if ng5 < 0.0 else 0.0)
+                        q5 = r9(r9(sc5) + interp_scalar(Vk1, min(cap, soc + c5 * e), cap, L_dp, ds))
+                        if q5 < best_q: best_q = q5; best_c = c5; best_u = 0.0
                     soc = max(0.0, min(cap, soc + best_c * e - best_u / e))
-                    ng = (lf - pf) + best_c - best_u
+                    ng = base_ng + best_c - best_u
                     imp[h] = ng if ng > 0.0 else 0.0; exp[h] = -ng if ng < 0.0 else 0.0
+            disp_memo[(cap, pm, e, soc0_in, fc_mode, fc_sigma if fc_mode == 'noisy' else 0, gc, L_dp, id(LL), id(pv))] = (LL.copy(), pv.copy(), imp.copy(), exp.copy(), soc)
             return imp, exp, soc
         tm = price is not None and mode=='tou'
         for h in range(8760):
@@ -347,13 +381,28 @@ def run(region, c, D):
             if OFF: bS,iS=0,0
             else: bill(imp,exp,P,T,K,s0); bS,iS=bill(imp,exp,P,T,K,s0)   # 정상 상태(이월 반영) Zero Bill
             res[0]['kpi']=dict(selfSuff=1-imp.sum()/use, pvOffset=pv.sum()/use, selfCons=(pv.sum()-exp.sum()-curt.sum())/pv.sum() if pv.sum()>0 else 0, shiftL=shiftTot[0], shiftD=shiftTot[1], impDays=days, billVar=bA-fixed-inc, billVarSteady=bS-fixed-iS, unservedHours=int((imp>0.001).sum()))
-            if not OFF and P['essMode']=='smart' and price is not None:
+            if not OFF and P['essMode']=='smart':
                 def ycost_mode(m_ov, fc_ov=None):
                     s0_ = disp(pv1*kw, ek, 0, None, m_ov, fc_ov)[2] if ek>0 else 0
                     i_,e_,_ = disp(pv1*kw, ek, s0_, None, m_ov, fc_ov)
                     if none: e_ = np.zeros(8760)
                     st_={'c':0}; bill(i_,e_,P,T,K,st_); b_,x_ = bill(i_,e_,P,T,K,st_); return b_-x_
-                if P['exportMode'] == 'net':
+                if price is None and P['exportMode'] == 'net':
+                    s0_s = disp(pv1*kw, ek, 0, None, 'self')[2] if ek>0 else 0
+                    i_s,e_s,_ = disp(pv1*kw, ek, s0_s, None, 'self')
+                    st_s={'c':0}; bill(i_s,e_s,P,T,K,st_s); b_s,x_s = bill(i_s,e_s,P,T,K,st_s)
+                    res[0]['essSmart'] = {
+                        'self': b_s - x_s,
+                        'rule': None,
+                        'smart': bS - iS,
+                        'smartPerfect': None,
+                        'note': 'net-idle',
+                        'selfSuff': {'self': 1 - i_s.sum()/use, 'smart': 1 - imp.sum()/use},
+                    }
+                elif price is None:
+                    self_cost = bS - iS
+                    res[0]['essSmart'] = {'self': self_cost, 'rule': None, 'smart': self_cost, 'smartPerfect': None, 'note': 'self'}
+                elif P['exportMode'] == 'net':
                     self_cost = bS - iS
                     res[0]['essSmart'] = {
                         'self': self_cost,
@@ -390,7 +439,16 @@ if __name__=='__main__':
         if jc.get('essSmart') or r[0].get('essSmart'):
             js = jc.get('essSmart') or {}; ps = r[0].get('essSmart') or {}
             for k in ['self','rule','smart','smartPerfect']:
-                d=abs(ps.get(k,0)-js.get(k,0)); worst=max(worst,d)
-                if d>1e-3: print('SMART DIFF',c['key'],k,ps.get(k),js.get(k))
+                jv, pv_ = js.get(k), ps.get(k)
+                if jv is None and pv_ is None: continue
+                if jv is None or pv_ is None:
+                    d = float('inf'); worst = max(worst, d); print('SMART DIFF',c['key'],k,pv_,jv)
+                else:
+                    d=abs(pv_-jv); worst=max(worst,d)
+                    if d>1e-3: print('SMART DIFF',c['key'],k,pv_,jv)
+            if js.get('selfSuff') or ps.get('selfSuff'):
+                for k in ['self','smart']:
+                    d=abs((ps.get('selfSuff') or {}).get(k,0)-(js.get('selfSuff') or {}).get(k,0)); worst=max(worst,d)
+                    if d>1e-6: print('SMART SS DIFF',c['key'],k,ps.get('selfSuff'),js.get('selfSuff'))
         print(c['key'],c.get('region','kr_central'),c['tariff'],c['exportMode'],'years',len(r),'누적순이익 py',round(r[-1]['net']),'js',round(j[-1]['net']),'자립률 %.3f'%pk['selfSuff'],'버림 %.0f'%r[0]['curt'],'변동요금 %.0f'%pk['billVar'],'정상상태 %.0f'%pk['billVarSteady'],('부하이동 세탁 %.0f 급탕 %.0f'%(pk['shiftL'],pk['shiftD'])) if (pk['shiftL'] or pk['shiftD']) else '')
     print('최대 절대 차이',worst)

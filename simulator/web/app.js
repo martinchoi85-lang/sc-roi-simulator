@@ -57,8 +57,8 @@
       el.innerHTML = `<button data-d="-1">−</button><input type="text" value="${S[k]}"><button data-d="1">+</button><span class="u"></span>`;
       const inp = el.querySelector('input'), u = el.querySelector('.u');
       const paint = () => { inp.value = S[k]; u.textContent = k === 'pvN' ? `= ${(S[k] * D.fixed.pvModW / 1000).toFixed(1)} kW` : `= ${S[k] * D.fixed.essModKwh} kWh`; };
-      el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[k] = Math.max(mn, Math.min(mx, S[k] + +b.dataset.d)); paint(); changed(); });
-      inp.addEventListener('change', () => { S[k] = Math.max(mn, Math.min(mx, Math.round(num(inp.value)))); paint(); changed(); });
+      el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[k] = Math.max(mn, Math.min(mx, S[k] + +b.dataset.d)); paint(); if (k === 'essN') paintL3(); changed(); });
+      inp.addEventListener('change', () => { S[k] = Math.max(mn, Math.min(mx, Math.round(num(inp.value)))); paint(); if (k === 'essN') paintL3(); changed(); });
       paint();
     });
     $$('.slider').forEach(el => {
@@ -85,8 +85,8 @@
     seg($('[data-k=exportMode]'), [['net', '월 상계'], ['fit', 'FIT'], ['tou', 'TOU'], ['none', '매전 없음']], () => S.exportMode, v => { S.exportMode = v; paintL3(); });
     $('[data-k=exportMode] [data-v=net]').setAttribute('data-tip', TIPS.net);
     $$('[data-tipref]').forEach(el => el.setAttribute('data-tip', TIPS[el.dataset.tipref]));
-    seg($('[data-k=essMode]'), [['self', '자가소비 우선'], ['tou', 'TOU 피크 방전'], ['smart', 'HEMS 스마트(예측)']], () => S.essMode, v => { S.essMode = v; paintL3(); });
-    seg($('[data-k=essForecast]'), [['perfect', '완벽 예측(상한)'], ['noisy', '예측 오차'], ['persist', '전날 그대로']], () => S.essForecast, v => { S.essForecast = v; paintL3(); });
+    seg($('[data-k=essMode]'), [['self', '자가소비'], ['tou', 'TOU 규칙'], ['smart', 'HEMS 스마트']], () => (!S.hemsOn && S.essMode === 'smart') ? 'self' : S.essMode, v => { S.essMode = v; paintL3(); });
+    seg($('[data-k=essForecast]'), [['perfect', '완벽(상한)'], ['noisy', '예측 오차'], ['persist', '전날 그대로']], () => S.essForecast, v => { S.essForecast = v; paintL3(); });
     seg($('[data-k=offGrid]'), [['grid', '연결'], ['off', '미연결 (오프그리드)']], () => S.offGrid || 'grid', v => { S.offGrid = v; paintL3(); });
     const gu = $('#gasUnit'); gu.innerHTML = Object.entries(GAS_UNITS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); gu.value = S.gasUnit;
     gu.onchange = () => { const perKwh = gasPerKwh(); S.gasUnit = gu.value; S.gasPrice = Math.round(perKwh * GAS_UNITS[S.gasUnit][1] * 100) / 100; $('[data-k=gasPrice]').value = S.gasPrice; changed(); };
@@ -105,7 +105,7 @@
     el.innerHTML = `<details><summary>${region().label} 보조금 참고 (2026-11 기준, 현지 통화)</summary>${subRefHTML(subRefRows(), true)}<div class="src">참고용입니다. 금액은 위 입력칸에 직접 넣으세요(원). 자격·예산 소진 여부는 신청 시점에 다시 확인.</div></details>`;
   }
   const OFFG = () => S.offGrid === 'off';
-  function paintHems() { $('#hemsBox').classList.toggle('off', !S.hemsOn); }
+  function paintHems() { $('#hemsBox').classList.toggle('off', !S.hemsOn); paintL3(); }
   const CUR_LABEL = { KRW: '원', USD: 'USD', AUD: 'AUD' };
   const qEditor = (t, cu) => `<div class="inl" style="margin-top:4px">분기 조정요금(IRCA·VEA, ${cu}/kWh) ${['1~3월', '4~6월', '7~9월', '10~12월'].map((q, i) => `${q} <input type="text" data-q="${i}" value="${t.addVarQ[i]}" style="width:56px">`).join(' ')}</div>`;
   function paintL3() {
@@ -125,11 +125,19 @@
     $('#noneRow').style.display = S.exportMode === 'none' && !OFFG() ? '' : 'none';
     $('#offRow').style.display = OFFG() ? '' : 'none'; $('#expRow').style.display = '';
     ['#expRow', '#fitRow', '#touExpRow', '#noneRow', '#essModeRow', '#essFcRow', '#essSigmaRow', '#gridChgRow'].forEach(s => { if (OFFG()) $(s).style.display = 'none'; });
-    $('#essModeRow').style.display = !OFFG() && isTou ? '' : 'none';
-    $('#essFcRow').style.display = !OFFG() && isTou && S.essMode === 'smart' ? '' : 'none';
-    $('#essSigmaRow').style.display = !OFFG() && isTou && S.essMode === 'smart' && S.essForecast === 'noisy' ? '' : 'none';
-    $('#gridChgRow').style.display = !OFFG() && isTou && (S.essMode === 'tou' || S.essMode === 'smart') ? '' : 'none';
-    $('[data-k=essMode]')._paint && $('[data-k=essMode]')._paint();
+    const hasEss = S.essN >= 1;
+    const emSeg = $('[data-k=essMode]');
+    const touBtn = emSeg.querySelector('[data-v=tou]'), smBtn = emSeg.querySelector('[data-v=smart]');
+    if (touBtn) touBtn.style.display = isTou ? '' : 'none';
+    if (!isTou && S.essMode === 'tou') S.essMode = 'self';
+    if (smBtn) { smBtn.disabled = !S.hemsOn; smBtn.title = S.hemsOn ? '' : 'HEMS 적용을 켜야 선택할 수 있습니다'; }
+    const effMode = (!S.hemsOn && S.essMode === 'smart') ? 'self' : S.essMode;
+    const smartDP = !OFFG() && hasEss && isTou && S.exportMode !== 'net' && effMode === 'smart';
+    $('#essModeRow').style.display = !OFFG() && hasEss ? '' : 'none';
+    $('#essFcRow').style.display = smartDP ? '' : 'none';
+    $('#essSigmaRow').style.display = smartDP && S.essForecast === 'noisy' ? '' : 'none';
+    $('#gridChgRow').style.display = !OFFG() && hasEss && isTou && (effMode === 'tou' || (effMode === 'smart' && S.exportMode !== 'net')) ? '' : 'none';
+    emSeg._paint && emSeg._paint();
     $('[data-k=essForecast]')._paint && $('[data-k=essForecast]')._paint();
     $('#gasHint').textContent = reg.country === 'KR' ? '' : '현지 가스 단가를 입력하세요(기본값은 한국 LPG 환산값).';
     const box = $('#touBox'); box.classList.toggle('show', T.type !== 'kr_prog');
@@ -168,8 +176,10 @@
     box.querySelectorAll('input[data-q]').forEach(el => el.onchange = () => { tt.addVarQ[+el.dataset.q] = num(el.value); syncAdd(); changed(); });
     renderSubRef();
     // HEMS 계절 이름(남반구는 반대)
-    const hb = $$('#hemsBox > div'); const S_ = reg.hemi === 'S';
-    hb[0].firstChild.textContent = S_ ? '동절기 6~8월' : '동절기 12~2월'; hb[1].firstChild.textContent = S_ ? '하절기 12~2월' : '하절기 6~8월';
+    const S_ = reg.hemi === 'S';
+    const hw = $('#hemsBox [data-sea=win]'), hs = $('#hemsBox [data-sea=sum]');
+    if (hw) hw.firstChild.textContent = S_ ? '동절기 6~8월' : '동절기 12~2월';
+    if (hs) hs.firstChild.textContent = S_ ? '하절기 12~2월' : '하절기 6~8월';
   }
 
   // ---------------- 상태 표시 ----------------
@@ -182,7 +192,22 @@
     });
     paintHems();
   }
-  function changed() { syncTwins(); MINESS = null; clearTimeout(_deb); _deb = setTimeout(() => run(3), 120); }
+  function isSmartDP() {
+    const T = TARIFF[S.tariff], eff = (!S.hemsOn && S.essMode === 'smart') ? 'self' : S.essMode;
+    return !OFFG() && S.essN >= 1 && T && T.type === 'tou' && S.exportMode !== 'net' && eff === 'smart';
+  }
+  function changed() {
+    syncTwins(); MINESS = null; clearTimeout(_deb);
+    const smart = isSmartDP();
+    _deb = setTimeout(() => {
+      if (smart) {
+        const n = $('#staleNote'); n.textContent = '계산 중…'; n.classList.add('show');
+        setTimeout(() => { run(3).finally(() => { if (n.textContent === '계산 중…') n.classList.remove('show'); }); }, 0);
+      } else {
+        run(3);
+      }
+    }, smart ? 300 : 120);
+  }
 
   // ---------------- 계산 ----------------
   async function confirm1() {
@@ -200,7 +225,9 @@
       pvN: S.pvN, essN: S.essN, pvModW: D.fixed.pvModW, essModKwh: D.fixed.essModKwh, pvDeg: S.pvDeg, essDeg: S.essDeg, pvRepl: S.pvRepl, essRepl: S.essRepl,
       awhpLife: S.awhpLife, invLife: S.invLife, essRte: COST.essRte, essCrate: COST.essCrate,
       hems: { on: S.hemsOn, winter: S.hemsWinter, summer: S.hemsSummer, mid: S.hemsMid, shift: S.hemsShift, dhwCap: S.hemsDhwCap }, hemi: reg.hemi,
-      tariff: T, exportMode: S.exportMode, fitPrice: S.fitPrice, touExportRatio: S.touExportPct / 100, essMode: S.essMode, essForecast: S.essForecast, essFcSigma: S.essFcSigma, gridCharge: S.gridCharge,
+      tariff: T, exportMode: S.exportMode, fitPrice: S.fitPrice, touExportRatio: S.touExportPct / 100,
+      essMode: (S.essN < 1 || (!S.hemsOn && S.essMode === 'smart')) ? 'self' : S.essMode,
+      essForecast: S.essForecast, essFcSigma: S.essFcSigma, gridCharge: S.gridCharge, skipSmartPerfect: true,
       escE: S.escE, escG: S.escG, gasPrice: gasPerKwh() * KWH_PER_KG, omPct: S.omPct, years: S.years,
       cost: Object.assign({}, COST, { hemsInclude: S.hemsInclude }), offGrid: OFFG(),
     };
@@ -351,7 +378,7 @@
   }
   function renderShiftNote() {
     const t = shiftText(), el = $('#shiftNote'); if (el) el.textContent = t;
-    const e2 = $('#shiftNote2'); if (e2) e2.textContent = !S.hemsOn ? 'HEMS 미적용 — 아래 차트는 HEMS 없는 값입니다.' : (t || '부하 이동 꺼짐') + ` · 계절별 절감률 동절기 ${S.hemsWinter}% · 하절기 ${S.hemsSummer}% · 간절기 ${S.hemsMid}%`;
+    const e2 = $('#shiftNote2'); if (e2) e2.textContent = !S.hemsOn ? 'HEMS 미적용 — 아래 차트는 HEMS 없는 값입니다.' : (t || '부하 이동 꺼짐') + ` · 피드백 절감(가정) 동절기 ${S.hemsWinter}% · 하절기 ${S.hemsSummer}% · 간절기 ${S.hemsMid}%`;
   }
   function renderBadges() {
     const k = R3.kpi, ze = k.zeroEnergy, zb = k.zeroBill, e1 = R3.years[0].energy, { c } = cur();
@@ -381,23 +408,58 @@
   function renderEssSmart() {
     const card = $('#essSmartCard'); if (!card) return;
     const es = R3 && R3.essSmart;
-    if (!es) { card.style.display = 'none'; return; }
+    if (!es || S.essN < 1) { card.style.display = 'none'; return; }
     card.style.display = '';
     const mm = v => money(v, true).join(' ');
-    const base = Math.min(es.self, es.rule);
-    const save = base - es.smart;
-    const pctS = Math.abs(base) > 1e-6 ? (save / Math.abs(base) * 100) : 0;
-    const tip = '같은 ESS를 운전 방식만 바꾼 비교입니다. 차이가 HEMS 운전의 효과입니다.';
+    const tip = '같은 ESS를 운전 방식만 바꿔 비교합니다. 차이가 HEMS 운전의 효과입니다.<br>' +
+      '· 역송 단가가 모든 시간대 수전 단가보다 낮으면(FIT·매전 없음 등) \'PV가 남으면 저장, 모자라면 방전\'하는 자가소비 운전이 이미 거의 최적입니다. 스마트 운전이 더 얻을 수 있는 몫이 작아, 검증 시나리오에서는 완벽 예측에서도 절감이 1~2%에 그쳤습니다.<br>' +
+      '· 그래서 예측이 틀리면 이득보다 손실이 커질 수 있습니다. 검증 시나리오에서는 일 PV 예측 오차 σ 10%만으로도 자가소비 운전보다 비싸졌습니다.<br>' +
+      '· 스마트 운전의 효과가 커지는 조건: 시간대 단가 차이가 크고 계통 충전이 허용될 때, 역송 단가가 시간대마다 달라 비싼 시간에 팔 수 있을 때.<br>' +
+      '· 월 상계 요금: 계시별은 자가소비 운전을 유지하고, 누진·단일 요금은 ESS를 대기시킵니다(충·방전하면 효율 손실만 생기기 때문).';
+    const cards = [];
+    if (es.self !== null && es.self !== undefined) cards.push(kpiHTML('자가소비', ...money(es.self, true), 'PV 잉여만 저장·부족 시 방전'));
+    if (es.rule !== null && es.rule !== undefined) cards.push(kpiHTML('TOU 규칙', ...money(es.rule, true), '일 최저가 외 방전' + (S.gridCharge ? ' · 최저가 충전' : '')));
+    if (es.note === 'net-idle') {
+      const save = es.self - es.smart;
+      const pctS = Math.abs(es.self) > 1e-6 ? (save / Math.abs(es.self) * 100) : 0;
+      const ssTxt = es.selfSuff ? ` · 자립률 ${(es.selfSuff.self * 100).toFixed(0)}% → ${(es.selfSuff.smart * 100).toFixed(0)}%` : '';
+      cards.push(kpiHTML('HEMS 스마트 (대기)', ...money(es.smart, true), `자가소비 대비 <b>${save >= 0 ? mm(save) + ' 절감' : mm(-save) + ' 증가'}</b> (${save >= 0 ? '−' : '+'}${Math.abs(pctS).toFixed(1)}%)${ssTxt}`, true));
+    } else if (es.note === 'self') {
+      cards.push(kpiHTML('HEMS 스마트', ...money(es.smart, true), '자가소비 운전과 동일', true));
+    } else {
+      const base = es.rule !== null && es.rule !== undefined ? Math.min(es.self, es.rule) : es.self;
+      const save = base - es.smart;
+      const pctS = Math.abs(base) > 1e-6 ? (save / Math.abs(base) * 100) : 0;
+      cards.push(kpiHTML('HEMS 스마트', ...money(es.smart, true), `기존 운전(자가소비·TOU 규칙 중 유리한 쪽) 대비 <b>${save >= 0 ? mm(save) + ' 절감' : mm(-save) + ' 증가'}</b> (${save >= 0 ? '−' : '+'}${Math.abs(pctS).toFixed(1)}%)`, true));
+    }
+    if (es.smartPerfect !== null && es.smartPerfect !== undefined) {
+      cards.push(kpiHTML('완벽 예측 (상한)', ...money(es.smartPerfect, true), '예측 오차 0일 때의 이론 하한 비용'));
+    }
+    const noteLine = es.note === 'net'
+      ? ' <b>월 상계 요금에서는 자가소비 운전이 가장 유리해 HEMS가 운전 방식을 바꾸지 않습니다.</b>'
+      : es.note === 'net-idle'
+      ? ' <b>월 상계(누진·구간·단일) 요금에서는 충·방전 시 효율 손실만 남으므로 ESS를 대기시킵니다.</b>'
+      : es.note === 'self'
+      ? ' <b>단일 단가·고정 매전 구조에서는 자가소비 운전과 동일하게 동작합니다.</b>'
+      : '';
+    const perfBtn = (!es.note && es.smartPerfect === null)
+      ? `<div class="mine" style="margin-top:6px"><button class="btn-o" id="smartPerfBtn">상한 계산</button><span class="hint">버튼을 누르면 완벽 예측(상한) 비용을 계산합니다.</span></div>`
+      : '';
     card.innerHTML =
       `<div class="ct">ESS 운전 방식별 1년 차 전기 비용 ${infoIcon(tip)}</div>` +
-      `<div class="cs">1년 차 정상 상태 전기 비용(전기요금 − 매전 수익, HEMS 반영 부하 기준).` +
-        (es.note === 'net' ? ' <b>월 상계 요금에서는 자가소비 운전이 가장 유리해 HEMS가 운전 방식을 바꾸지 않습니다.</b>' : '') + `</div>` +
-      `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 4px">` +
-        kpiHTML('자가소비 우선', ...money(es.self, true), 'PV 잉여만 저장·부족 시 방전') +
-        kpiHTML('TOU 규칙', ...money(es.rule, true), '일 최저가 외 방전' + (S.gridCharge ? ' · 최저가 충전' : '')) +
-        kpiHTML('HEMS 스마트', ...money(es.smart, true), `기존 운전(자가소비·TOU 규칙 중 유리한 쪽) 대비 <b>${save >= 0 ? mm(save) + ' 절감' : mm(-save) + ' 증가'}</b> (${save >= 0 ? '−' : '+'}${Math.abs(pctS).toFixed(1)}%)`, true) +
-        kpiHTML('완벽 예측 (상한)', ...money(es.smartPerfect, true), '예측 오차 0일 때의 이론 하한 비용') +
-      `</div>`;
+      `<div class="cs">1년 차 정상 상태 전기 비용(전기요금 − 매전 수익, HEMS 반영 부하 기준).${noteLine}</div>` +
+      `<div class="kpis" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr));margin:8px 0 4px">${cards.join('')}</div>` +
+      perfBtn;
+    const btn = $('#smartPerfBtn');
+    if (btn) btn.onclick = () => {
+      btn.disabled = true; btn.textContent = '계산 중…';
+      setTimeout(() => {
+        try {
+          es.smartPerfect = E.smartPerfectCost(L1, META.pv1kw_kwh, params());
+          renderEssSmart();
+        } catch (err) { flash('오류: ' + err.message); }
+      }, 0);
+    };
   }
   function impMonths() {
     const a = R3.y1.hourImp, m = {}; for (let d = 0; d < 365; d++) { let s = 0; for (let k = 0; k < 24; k++) s += a[d * 24 + k]; if (s > 0.001) { const mo = E.MONTH[d * 24]; (m[mo] = m[mo] || [0, 0]); m[mo][0]++; m[mo][1] += s; } }
@@ -534,7 +596,7 @@
     $('#dctx').innerHTML = `현재 1단계 조건: <span class="chip">${S.house}</span><span class="chip">${S.occ}인</span><span class="chip">이용률 ${Math.round(S.rate * 100)}%</span><span class="chip">${META.label}</span><span class="chip">${L1.awhp ? 'AWHP 도입' : '가스보일러 유지'}</span><span class="hint" style="margin-left:auto">기상: ${META.weather_src} · 1단계를 바꾸려면 시뮬레이터 탭에서 확인</span>`;
     const LA = hemsLoadArr(), ue = E.sum(LA), ue0 = E.sum(L1.after.elec), ub = E.sum(L1.before.elec), g = E.sum(L1.before.gas);
     let pk = 0, pkH = 0; LA.forEach((v, h) => { if (v > pk) { pk = v; pkH = h; } });
-    $('#euSub').textContent = `kWh. 기준안 = 가스보일러(현재), 도입안 = 1단계에서 고른 난방${S.hemsOn ? ' + HEMS(부하 이동·계절별 절감) 적용' : ', HEMS 미적용'}. 냉장고·환기·대기에는 AWHP 대기전력 포함.`;
+    $('#euSub').textContent = `kWh. 기준안 = 가스보일러(현재), 도입안 = 1단계에서 고른 난방${S.hemsOn ? ' + HEMS(부하 이동·피드백 절감) 적용' : ', HEMS 미적용'}. 냉장고·환기·대기에는 AWHP 대기전력 포함.`;
     renderShiftNote();
     $('#dkpis').innerHTML = kpiHTML('전력 사용 (설치 후)', f0(ue), 'kWh', S.hemsOn ? `HEMS 적용 · 적용 전 ${f0(ue0)}` : 'HEMS 미적용') + kpiHTML('전력 사용 (설치 전)', f0(ub), 'kWh', '기준안: 가스보일러') +
       kpiHTML('가스 (설치 전)', f0(g * KWH_PER_KG), 'kWh', `난방 ${f0(sm.gas_heat_kg * KWH_PER_KG)} · 급탕 ${f0(sm.gas_dhw_kg * KWH_PER_KG)} kWh (연료 열량)`) + kpiHTML('최대 시간 부하', pk.toFixed(1), 'kWh/h', dateLabel(Math.floor(pkH / 24)) + ` ${pkH % 24}시`) +
@@ -662,8 +724,8 @@
 <li><b>Zero Bill</b>: 기본값은 <b>정상 상태</b> 판정 — 1년 차와 같은 수전·역송으로 한 해를 미리 돌려 생긴 상계 이월(월 상계)을 안고 계산합니다(ESS 시작 충전량과 같은 방식). '설치 첫해' 버튼을 누르면 이월 0에서 시작하는 실제 첫해 기준으로 봅니다. 20년 현금흐름은 항상 설치 첫해(이월 0)부터 순서대로 계산합니다. 판정식: 전기요금에서 기본요금(사용량이 0일 때 나오는 요금: 기본요금·최소요금·일 기본료와 그 세금)을 빼고 매전 수익을 차감한 값이 0 이하. 기본요금은 남습니다.</li>
 <li><b>계통 미연결(오프그리드) 가정</b>: 3단계 '계통 연결 → 미연결'을 고르면 계통 수전을 '공급 부족(정전)'으로 셉니다. 전기요금·매전 수익은 0, 남는 PV는 버리고, ESS는 자가소비 우선(계통 충전 없음)입니다. '오프그리드 공급' 배지는 1년 동안 공급 부족이 0인지(v10 보고서의 Zero Energy·LOL=0 기준) 판정하고, 최소 ESS 계산으로 정전 0에 필요한 ESS 모듈 수를 찾습니다. 계산량은 계통 연결 때와 같습니다.</li>
 <li><b>ESS 시작 상태</b>: 1년 차 조건으로 한 해를 미리 돌린 연말 충전량에서 시작합니다(1월 1일 0시에 빈 배터리로 시작해 생기는 왜곡 방지).</li>
-<li><b>HEMS</b>: ① <b>부하 이동</b>(TOU 요금제일 때, 선택): 같은 날 안에서 세탁·식세기(7~22시 시작, 시간당 2.0kWh 이하)와 AWHP 급탕 재가열(하루 이동 상한 기본 1.5kWh — 200L 탱크 재가열 폭 약 3kWh열 ÷ 급탕 COP 약 2, 가정; 압축기 3.91kW 이하)을, 계통에서 받는 몫이 있는 가장 비싼 시간에서 가장 싼 시간으로 옮깁니다. PV 잉여가 있는 시간은 매전 가치(월 상계 = 그 시간 단가, FIT = FIT 단가, 매전 없음 = 0)를 그 시간의 비용으로 봅니다. 이동 일정은 1년 차 PV로 한 번 정해 매년 같게 쓰며, 달마다 1년 차 정상 상태 전기 비용이 줄어드는 달에만 적용합니다(월 상계 크레딧이 남는 달은 옮겨도 이득이 없거나 손해). 난방 예열·냉방 프리쿨링 같은 건물 열 저장 이동, 날짜를 넘는 이동, 이동에 따른 탱크 손실 변화는 넣지 않았습니다(가정). ② <b>계절별 절감률</b>: 이동 후 전체 전력 사용량에 계절별 절감률을 곱해 줄입니다(가스는 미적용). 동절기 12~2월, 하절기 6~8월, 나머지 간절기(남반구는 반대).</li>
-<li><b>ESS 스마트 운전 (가정)</b>: TOU 요금제(계통 연결)일 때 매일 0시에 앞으로 48시간을 동적 계획법(SOC 41단계 격자)으로 가치함수를 계산하고, 매시간 실제 SOC·부하·PV와 가치함수 선형 보간으로 최적 행동을 선택합니다. 예측 방식 3가지(완벽 예측 / 일 PV 예측 오차 σ · 7일 평균 부하 / 전날 PV · 7일 평균 부하)와 기본 오차 σ = 20%는 가정값입니다. 배터리에 저장한 전기는 집 부하 충족에만 쓰고 계통 역송은 금지하며, 계통 충전 허용 여부는 체크박스 설정을 따릅니다. 월 상계에서는 계통이 무손실 저장 역할을 하므로 자가소비 운전과 동일하게 동작하며, 누진·하루 무료 한도 등 월 누적에 따라 한계비용이 달라지는 요금제에서는 효과가 작거나 없을 수 있습니다.</li>
+<li><b>HEMS</b>: ① <b>부하 이동</b>(TOU 요금제일 때, 선택): 같은 날 안에서 세탁·식세기(7~22시 시작, 시간당 2.0kWh 이하)와 AWHP 급탕 재가열(하루 이동 상한 기본 1.5kWh — 200L 탱크 재가열 폭 약 3kWh열 ÷ 급탕 COP 약 2, 가정; 압축기 3.91kW 이하)을, 계통에서 받는 몫이 있는 가장 비싼 시간에서 가장 싼 시간으로 옮깁니다. PV 잉여가 있는 시간은 매전 가치(월 상계 = 그 시간 단가, FIT = FIT 단가, 매전 없음 = 0)를 그 시간의 비용으로 봅니다. 이동 일정은 1년 차 PV로 한 번 정해 매년 같게 쓰며, 달마다 1년 차 정상 상태 전기 비용이 줄어드는 달에만 적용합니다(월 상계 크레딧이 남는 달은 옮겨도 이득이 없거나 손해). 난방 예열·냉방 프리쿨링 같은 건물 열 저장 이동, 날짜를 넘는 이동, 이동에 따른 탱크 손실 변화는 넣지 않았습니다(가정). ② <b>에너지 사용 피드백 절감 (가정)</b>: 이동 후 전체 전력 사용량에 동절기·하절기·간절기 절감률을 곱해 줄입니다(가스는 미적용, 기본값 0%). 피드백 절감은 사용자 입력 가정값이며 시뮬레이션으로 계산한 효과가 아닙니다.</li>
+<li><b>ESS 스마트 운전 (가정)</b>: HEMS 적용이 켜져 있을 때 선택할 수 있습니다. TOU 요금제(계통 연결, 비-월상계)에서는 매일 0시에 앞으로 48시간을 동적 계획법(SOC 41단계 격자)으로 가치함수를 계산하고, 매시간 실제 SOC·부하·PV와 가치함수 선형 보간으로 최적 행동을 선택합니다. 예측 방식 3가지(완벽 예측 / 일 PV 예측 오차 σ · 7일 평균 부하 / 전날 PV · 7일 평균 부하)와 기본 오차 σ = 20%는 가정값입니다. 배터리에 저장한 전기는 집 부하 충족에만 쓰고 계통 역송은 금지하며, 계통 충전 허용 여부는 체크박스 설정을 따릅니다. 월 상계에서 계시별(TOU)은 자가소비 운전을 유지하고, 누진·구간·단일 요금은 충·방전 효율 손실을 피하기 위해 ESS를 대기시킵니다.</li>
 <li><b>교체</b>: PV·ESS는 "1 − 열화율 × 경과 연수"가 교체 기준 이하가 되는 해 초에 교체(교체 후 새 제품). AWHP·인버터는 선택한 수명이 지난 해 초에 교체("고장 없음"이면 교체 안 함). PV 교체 시 인버터도 새로 봅니다.</li>
 <li><b>3단계 (요금)</b>: 한전 주택용 저압 누진제는 v10 요금 계산기를 그대로 옮겼습니다(51,900개 경우 원 단위 일치, 300kWh = 57,760원). 월 상계는 잉여 kWh가 다음 달로 무기한 이월되며, 20년을 순서대로 계산합니다(1년 차는 이월 0에서 시작). 요금 인상률은 매년 청구액 전체에 곱합니다. FIT 단가는 고정, TOU 매전 단가는 전기요금 인상률을 따릅니다. <b>매전 없음</b>은 역송이 허용되지 않는 경우: ESS를 채우고 남은 PV는 버리고(상계 크레딧·매전 수익 0), 버린 양을 월별 차트·KPI에 표시합니다.</li>
 <li><b>연간 이득</b> = 설치 전 총비용(전기 + 가스) − 설치 후 총비용(전기 − 매전 수익 + 가스 + 유지보수비). <b>누적 순이익</b> = 누적 이득 − 누적 CAPEX(보조금 차감, 교체 포함). 할인율은 적용하지 않습니다.</li>

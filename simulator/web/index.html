@@ -49,10 +49,11 @@
     <div class="row"><label>ESS 교체 기준</label><div class="slider" data-k="essRepl" data-min="50" data-max="99" data-step="1" data-unit="% SOH"></div></div>
     <div class="row"><label>AWHP 수명</label><select data-k="awhpLife" class="life"></select></div>
     <div class="row"><label>인버터 수명</label><select data-k="invLife" class="life"></select></div>
-    <div class="row"><label>HEMS</label><label class="tog"><input type="checkbox" data-k="hemsOn"><i></i><span>적용 · 계절별 전력 절감률</span></label></div>
+    <div class="row"><label>HEMS</label><label class="tog"><input type="checkbox" data-k="hemsOn"><i></i><span>HEMS 적용</span></label></div>
     <div class="hems" id="hemsBox">
-      <div>동절기 12~2월<input type="text" data-k="hemsWinter" inputmode="decimal"><b>%</b></div>
-      <div>하절기 6~8월<input type="text" data-k="hemsSummer" inputmode="decimal"><b>%</b></div>
+      <div class="shiftrow" style="font-weight:600;color:var(--sub)">에너지 사용 피드백 절감 (가정)</div>
+      <div data-sea="win">동절기 12~2월<input type="text" data-k="hemsWinter" inputmode="decimal"><b>%</b></div>
+      <div data-sea="sum">하절기 6~8월<input type="text" data-k="hemsSummer" inputmode="decimal"><b>%</b></div>
       <div>간절기<input type="text" data-k="hemsMid" inputmode="decimal"><b>%</b></div>
       <label class="chk"><input type="checkbox" data-k="hemsInclude"> HEMS 비용을 CAPEX에 포함</label>
       <div class="shiftrow"><label><input type="checkbox" data-k="hemsShift"> TOU 요금제일 때 부하 이동 (세탁·식세기, AWHP 급탕)</label>
@@ -142,7 +143,7 @@
       <label><input type="checkbox" data-k="hemsOn"> <b>HEMS 적용</b></label>
       <label><input type="checkbox" data-k="hemsShift"> TOU 부하 이동 (세탁·식세기, AWHP 급탕)</label>
       <span>급탕 이동 상한 <input type="text" data-k="hemsDhwCap" inputmode="decimal"> kWh/일<span class="ii" data-tipref="dhw">!</span></span>
-      <span>계절별 절감률 동절기 <input type="text" data-k="hemsWinter" inputmode="decimal"> · 하절기 <input type="text" data-k="hemsSummer" inputmode="decimal"> · 간절기 <input type="text" data-k="hemsMid" inputmode="decimal"> %</span>
+      <span>에너지 사용 피드백 절감 (가정) 동절기 <input type="text" data-k="hemsWinter" inputmode="decimal"> · 하절기 <input type="text" data-k="hemsSummer" inputmode="decimal"> · 간절기 <input type="text" data-k="hemsMid" inputmode="decimal"> %</span>
       <span>요금제 <select id="tariffSel2"></select></span>
     </div>
     <div class="hint" id="shiftNote2"></div>

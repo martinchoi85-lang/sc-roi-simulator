@@ -129,56 +129,168 @@
     const u = s / ds, lo = Math.min(L - 1, Math.floor(u));
     return V[lo] + (u - lo) * (V[lo + 1] - V[lo]);
   }
-  function planDay(d, fcLoad, fcPv, ess, price, expVal, gridCharge, levels) {
-    const L = levels || ESS_DP_LEVELS, M = L + 1, ds = ess.cap / L, ec = Math.sqrt(ess.rte), ed = ec;
-    const sGrid = new Float64Array(M); for (let i = 0; i < L; i++) sGrid[i] = i * ds; sGrid[L] = ess.cap;
-    let Vnext = new Float64Array(M), Vcurr = new Float64Array(M);
-    const Vout = new Array(25);
-    for (let k = ESS_DP_HORIZON - 1; k >= 0; k--) {
-      const h = (d * 24 + k) % H, lf = fcLoad[h], pf = fcPv[h], prh = price[h], evh = expVal(h);
-      const sur = Math.max(0, pf - lf), def = Math.max(0, lf - pf);
-      const cMax = gridCharge ? ess.pmax : Math.min(ess.pmax, sur), uMax = Math.min(ess.pmax, def);
-      const maxUp = Math.ceil(cMax * ec / ds) + 1, maxDn = Math.ceil(uMax / ed / ds) + 1;
+  function planDay(d, fcLoad, fcPv, ess, price, expVal, gridCharge, levels, horizon, ws) {
+    const L = levels || ESS_DP_LEVELS, M = L + 1, Hplan = horizon || ESS_DP_HORIZON, ds = ess.cap / L, ec = Math.sqrt(ess.rte), ed = ec;
+    const cap = ess.cap, pmax = ess.pmax;
+    const useWs = ws && ws.L === L && ws.cap === cap && ws.rte === ess.rte;
+    let sGrid, cMat, uMat, Vnext, Vcurr, Vout;
+    if (useWs) {
+      sGrid = ws.sGrid; cMat = ws.cMat; uMat = ws.uMat; Vnext = ws.Vnext; Vcurr = ws.Vcurr; Vout = ws.Vout;
+      Vnext.fill(0);
+    } else {
+      sGrid = new Float64Array(M); for (let i = 0; i < L; i++) sGrid[i] = i * ds; sGrid[L] = cap;
+      cMat = new Float64Array(M * M); uMat = new Float64Array(M * M);
       for (let i = 0; i < M; i++) {
-        const s = sGrid[i];
-        let bestQ = Infinity;
-        const evalQ = (c, u, vn) => {
-          const ng = (lf - pf) + c - u;
-          const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
-          const q = r9(r9(sc) + vn);
-          if (q < bestQ) bestQ = q;
-        };
-        // 1. 대기
-        evalQ(0, 0, Vnext[i]);
+        const si = sGrid[i], row = i * M;
+        for (let j = 0; j < M; j++) {
+          if (j < i) uMat[row + j] = (si - sGrid[j]) * ed;
+          else if (j > i) cMat[row + j] = (sGrid[j] - si) / ec;
+        }
+      }
+      Vnext = new Float64Array(M); Vcurr = new Float64Array(M); Vout = new Float64Array(25 * M);
+    }
+    const evArr = Array.isArray(expVal) || ArrayBuffer.isView(expVal) ? expVal : null;
+    for (let k = Hplan - 1; k >= 0; k--) {
+      const h = (d * 24 + k) % H, lf = fcLoad[h], pf = fcPv[h], prh = price[h], evh = evArr ? evArr[h] : expVal(h);
+      const baseNg = lf - pf;
+      const sur = baseNg < 0 ? -baseNg : 0, def = baseNg > 0 ? baseNg : 0;
+      const cMax = gridCharge ? pmax : (sur < pmax ? sur : pmax), uMax = def < pmax ? def : pmax;
+      const cLim = cMax + 1e-9, uLim = uMax + 1e-9;
+      const maxUp = cMax > 0 ? Math.ceil(cMax * ec / ds) + 1 : (ds * ec > 1e-9 ? 0 : 1);
+      const maxDn = uMax > 0 ? Math.ceil(uMax / ed / ds) + 1 : (ds * ed > 1e-9 ? 0 : 1);
+      for (let i = 0; i < M; i++) {
+        const s = sGrid[i], row = i * M;
+        // 1. 대기 (c=0, u=0, vn=Vnext[i])
+        let bestQ;
+        {
+          const sc = (baseNg > 0 ? baseNg * prh : 0) - (baseNg < 0 ? (-baseNg) * evh : 0);
+          bestQ = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + Vnext[i]) * 1e9 + 0.5) / 1e9;
+        }
         // 2. PV 잉여 전량 충전
-        { const c = Math.min(sur, ess.pmax, (ess.cap - s) / ec); evalQ(c, 0, interpV(Vnext, Math.min(ess.cap, s + c * ec), ess.cap, L, ds)); }
+        if (sur > 0) {
+          const capRm = (cap - s) / ec;
+          const c = sur < pmax ? (sur < capRm ? sur : capRm) : (pmax < capRm ? pmax : capRm);
+          const sNext = Math.min(cap, s + c * ec);
+          let vn;
+          if (sNext <= 0) vn = Vnext[0];
+          else if (sNext >= cap) vn = Vnext[L];
+          else { const u_ = sNext / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = Vnext[lo] + (u_ - lo) * (Vnext[lo + 1] - Vnext[lo]); }
+          const ng = baseNg + c;
+          const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+          const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+          if (q < bestQ) bestQ = q;
+        }
         // 3. 부족분 전량 방전
-        { const u = Math.min(def, ess.pmax, s * ed); evalQ(0, u, interpV(Vnext, Math.max(0, s - u / ed), ess.cap, L, ds)); }
-        // 4. 격자 목표 s_j (j = 0..L 오름차순, j !== i)
-        const jMin = Math.max(0, i - maxDn), jMax = Math.min(L, i + maxUp);
-        for (let j = jMin; j <= jMax; j++) {
-          if (j === i) continue;
-          if (j < i) { const u = (s - sGrid[j]) * ed; if (u <= uMax + 1e-9) evalQ(0, u, Vnext[j]); }
-          else { const c = (sGrid[j] - s) / ec; if (c <= cMax + 1e-9) evalQ(c, 0, Vnext[j]); }
+        if (def > 0) {
+          const sOut = s * ed;
+          const u = def < pmax ? (def < sOut ? def : sOut) : (pmax < sOut ? pmax : sOut);
+          const sNext = Math.max(0, s - u / ed);
+          let vn;
+          if (sNext <= 0) vn = Vnext[0];
+          else if (sNext >= cap) vn = Vnext[L];
+          else { const u_ = sNext / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = Vnext[lo] + (u_ - lo) * (Vnext[lo + 1] - Vnext[lo]); }
+          const ng = baseNg - u;
+          const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+          const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+          if (q < bestQ) bestQ = q;
+        }
+        // 4. 격자 목표 s_j (j < i 후 j > i — 오름차순과 동일)
+        if (maxDn > 0) {
+          const jMin = i > maxDn ? i - maxDn : 0;
+          for (let j = jMin; j < i; j++) {
+            const u = uMat[row + j];
+            if (u <= uLim) {
+              const ng = baseNg - u;
+              const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+              const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + Vnext[j]) * 1e9 + 0.5) / 1e9;
+              if (q < bestQ) bestQ = q;
+            }
+          }
+        }
+        if (maxUp > 0) {
+          const jMax = i + maxUp < L ? i + maxUp : L;
+          for (let j = i + 1; j <= jMax; j++) {
+            const c = cMat[row + j];
+            if (c <= cLim) {
+              const ng = baseNg + c;
+              const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+              const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + Vnext[j]) * 1e9 + 0.5) / 1e9;
+              if (q < bestQ) bestQ = q;
+            }
+          }
         }
         // 5. gridCharge 시 가득 충전
-        if (gridCharge) { const c = Math.min(ess.pmax, (ess.cap - s) / ec); evalQ(c, 0, interpV(Vnext, Math.min(ess.cap, s + c * ec), ess.cap, L, ds)); }
+        if (gridCharge) {
+          const capRm = (cap - s) / ec;
+          const c = pmax < capRm ? pmax : capRm;
+          const sNext = Math.min(cap, s + c * ec);
+          let vn;
+          if (sNext <= 0) vn = Vnext[0];
+          else if (sNext >= cap) vn = Vnext[L];
+          else { const u_ = sNext / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = Vnext[lo] + (u_ - lo) * (Vnext[lo + 1] - Vnext[lo]); }
+          const ng = baseNg + c;
+          const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+          const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+          if (q < bestQ) bestQ = q;
+        }
         Vcurr[i] = bestQ;
       }
-      if (k >= 1 && k <= 24) Vout[k] = Float64Array.from(Vcurr);
+      if (k >= 1 && k <= 24) Vout.set(Vcurr, k * M);
       const tmp = Vnext; Vnext = Vcurr; Vcurr = tmp;
     }
     return Vout;
+  }
+  const DISPATCH_MEMO = [];
+  const MEMO_STATS = { hits: 0, misses: 0 };
+  function resetMemo() { DISPATCH_MEMO.length = 0; MEMO_STATS.hits = 0; MEMO_STATS.misses = 0; }
+  function eqArr(a, b) {
+    if (a === b) return true;
+    if (!a || !b || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
   }
   function dispatchYear(load, pv, ess, soc0, opt) {
     // load, pv: kWh/h. ess: {cap(kWh 가용), pmax(kW), rte}
     const n = load.length, imp = new Float64Array(n), exp = new Float64Array(n);
     const ec = Math.sqrt(ess.rte), ed = Math.sqrt(ess.rte);
     let soc = Math.min(soc0, ess.cap), selfUse = 0, chg = 0, dis = 0;
+    if (opt && opt.mode === 'idle') {
+      for (let h = 0; h < n; h++) {
+        const net = load[h] - pv[h];
+        if (net <= 0) { selfUse += load[h]; exp[h] = -net; }
+        else { selfUse += pv[h]; imp[h] = net; }
+      }
+      return { imp, exp, soc, selfUse, chg, dis };
+    }
     if (opt && opt.mode === 'smart' && opt.price && ess.cap > 0) {
       const pr = opt.price, expVal = opt.expVal, gc = !!opt.gridCharge, fcMode = opt.forecast || 'noisy';
-      const L = opt.levels || ESS_DP_LEVELS, ds = ess.cap / L;
-      const sGrid = new Float64Array(L + 1); for (let i = 0; i < L; i++) sGrid[i] = i * ds; sGrid[L] = ess.cap;
+      const L = opt.levels || ESS_DP_LEVELS, M = L + 1, Hplan = opt.horizon || ESS_DP_HORIZON, ds = ess.cap / L;
+      const sigma = opt.sigma != null ? opt.sigma : 20;
+      const evArr = new Float64Array(n); for (let h = 0; h < n; h++) evArr[h] = expVal(h);
+      if (!opt.trace) {
+        for (let m = DISPATCH_MEMO.length - 1; m >= 0; m--) {
+          const e = DISPATCH_MEMO[m];
+          if (e.cap === ess.cap && e.pmax === ess.pmax && e.rte === ess.rte && e.soc0 === soc &&
+              e.gc === gc && e.fcMode === fcMode && e.sigma === sigma && e.L === L && e.Hplan === Hplan &&
+              eqArr(e.load, load) && eqArr(e.pv, pv) && eqArr(e.pr, pr) && eqArr(e.evArr, evArr)) {
+            MEMO_STATS.hits++;
+            DISPATCH_MEMO.splice(m, 1); DISPATCH_MEMO.push(e);
+            return { imp: Float64Array.from(e.res.imp), exp: Float64Array.from(e.res.exp), soc: e.res.soc, selfUse: e.res.selfUse, chg: e.res.chg, dis: e.res.dis };
+          }
+        }
+        MEMO_STATS.misses++;
+      }
+      const sGrid = new Float64Array(M); for (let i = 0; i < L; i++) sGrid[i] = i * ds; sGrid[L] = ess.cap;
+      const cMat = new Float64Array(M * M), uMat = new Float64Array(M * M);
+      for (let i = 0; i < M; i++) {
+        const si = sGrid[i], row = i * M;
+        for (let j = 0; j < M; j++) {
+          if (j < i) uMat[row + j] = (si - sGrid[j]) * ed;
+          else if (j > i) cMat[row + j] = (sGrid[j] - si) / ec;
+        }
+      }
+      const ws = { L, cap: ess.cap, rte: ess.rte, sGrid, cMat, uMat, Vnext: new Float64Array(M), Vcurr: new Float64Array(M), Vout: new Float64Array(25 * M) };
+      const socStart = soc;
       const fcLoad = fcMode === 'perfect' ? load : rolling7dLoad(load);
       let fcPv;
       if (fcMode === 'perfect') fcPv = pv;
@@ -186,49 +298,109 @@
         fcPv = new Float64Array(n);
         for (let d = 0; d < 365; d++) { const pd = (d - 1 + 365) % 365; for (let k = 0; k < 24; k++) fcPv[d * 24 + k] = pv[pd * 24 + k]; }
       } else {
-        const mult = opt.pvMult || pvNoiseFactors(opt.sigma != null ? opt.sigma : 20, ESS_FC_SEED);
+        const mult = opt.pvMult || pvNoiseFactors(sigma, ESS_FC_SEED);
         fcPv = new Float64Array(n);
         for (let d = 0; d < 365; d++) for (let k = 0; k < 24; k++) fcPv[d * 24 + k] = pv[d * 24 + k] * mult[d];
       }
       const tr = opt.trace ? { socArr: new Float64Array(n), chgArr: new Float64Array(n), disArr: new Float64Array(n), actArr: new Array(n) } : null;
       for (let d = 0; d < 365; d++) {
-        const V = planDay(d, fcLoad, fcPv, ess, pr, expVal, gc, L);
+        const V = planDay(d, fcLoad, fcPv, ess, pr, evArr, gc, L, Hplan, ws);
         for (let k = 0; k < 24; k++) {
-          const h = d * 24 + k, lf = load[h], pf = pv[h], prh = pr[h], evh = expVal(h);
-          const sur = Math.max(0, pf - lf), def = Math.max(0, lf - pf);
+          const h = d * 24 + k, lf = load[h], pf = pv[h], prh = pr[h], evh = evArr[h];
+          const baseNg = lf - pf;
+          const sur = baseNg < 0 ? -baseNg : 0, def = baseNg > 0 ? baseNg : 0;
           const cMax = gc ? ess.pmax : Math.min(ess.pmax, sur), uMax = Math.min(ess.pmax, def);
-          const Vk1 = V[k + 1];
+          const cLim = cMax + 1e-9, uLim = uMax + 1e-9;
+          const vOff = (k + 1) * M;
           let bestQ = Infinity, bestC = 0, bestU = 0, bestAct = '0';
-          const tryAct = (c, u, vn, act) => {
-            const ng = (lf - pf) + c - u;
-            const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
-            const q = r9(r9(sc) + vn);
-            if (q < bestQ) { bestQ = q; bestC = c; bestU = u; bestAct = act; }
-          };
           // 1. 대기
-          tryAct(0, 0, interpV(Vk1, soc, ess.cap, L, ds), '0:대기');
+          {
+            let vn;
+            if (soc <= 0) vn = V[vOff];
+            else if (soc >= ess.cap) vn = V[vOff + L];
+            else { const u_ = soc / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = V[vOff + lo] + (u_ - lo) * (V[vOff + lo + 1] - V[vOff + lo]); }
+            const sc = (baseNg > 0 ? baseNg * prh : 0) - (baseNg < 0 ? (-baseNg) * evh : 0);
+            bestQ = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+            bestAct = '0:대기';
+          }
           // 2. PV 잉여 전량 충전
-          { const c = Math.min(sur, ess.pmax, (ess.cap - soc) / ec); tryAct(c, 0, interpV(Vk1, Math.min(ess.cap, soc + c * ec), ess.cap, L, ds), '1:PV전량충전'); }
+          if (sur > 0) {
+            const c = Math.min(sur, ess.pmax, (ess.cap - soc) / ec);
+            const sNext = Math.min(ess.cap, soc + c * ec);
+            let vn;
+            if (sNext <= 0) vn = V[vOff];
+            else if (sNext >= ess.cap) vn = V[vOff + L];
+            else { const u_ = sNext / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = V[vOff + lo] + (u_ - lo) * (V[vOff + lo + 1] - V[vOff + lo]); }
+            const ng = baseNg + c;
+            const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+            const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+            if (q < bestQ) { bestQ = q; bestC = c; bestU = 0; bestAct = '1:PV전량충전'; }
+          }
           // 3. 부족분 전량 방전
-          { const u = Math.min(def, ess.pmax, soc * ed); tryAct(0, u, interpV(Vk1, Math.max(0, soc - u / ed), ess.cap, L, ds), '2:부족전량방전'); }
+          if (def > 0) {
+            const u = Math.min(def, ess.pmax, soc * ed);
+            const sNext = Math.max(0, soc - u / ed);
+            let vn;
+            if (sNext <= 0) vn = V[vOff];
+            else if (sNext >= ess.cap) vn = V[vOff + L];
+            else { const u_ = sNext / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = V[vOff + lo] + (u_ - lo) * (V[vOff + lo + 1] - V[vOff + lo]); }
+            const ng = baseNg - u;
+            const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+            const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+            if (q < bestQ) { bestQ = q; bestC = 0; bestU = u; bestAct = '2:부족전량방전'; }
+          }
           // 4. 격자 목표 s_j (j = 0..L 오름차순)
           for (let j = 0; j <= L; j++) {
             const sj = sGrid[j];
             if (Math.abs(sj - soc) <= 1e-12) continue;
-            if (sj < soc) { const u = (soc - sj) * ed; if (u <= uMax + 1e-9) tryAct(0, u, Vk1[j], '3:격자' + j); }
-            else { const c = (sj - soc) / ec; if (c <= cMax + 1e-9) tryAct(c, 0, Vk1[j], '3:격자' + j); }
+            if (sj < soc) {
+              const u = (soc - sj) * ed;
+              if (u <= uLim) {
+                const ng = baseNg - u;
+                const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+                const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + V[vOff + j]) * 1e9 + 0.5) / 1e9;
+                if (q < bestQ) { bestQ = q; bestC = 0; bestU = u; bestAct = '3:격자' + j; }
+              }
+            } else {
+              const c = (sj - soc) / ec;
+              if (c <= cLim) {
+                const ng = baseNg + c;
+                const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+                const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + V[vOff + j]) * 1e9 + 0.5) / 1e9;
+                if (q < bestQ) { bestQ = q; bestC = c; bestU = 0; bestAct = '3:격자' + j; }
+              }
+            }
           }
           // 5. gridCharge 시 가득 충전
-          if (gc) { const c = Math.min(ess.pmax, (ess.cap - soc) / ec); tryAct(c, 0, interpV(Vk1, Math.min(ess.cap, soc + c * ec), ess.cap, L, ds), '4:가득충전'); }
+          if (gc) {
+            const c = Math.min(ess.pmax, (ess.cap - soc) / ec);
+            const sNext = Math.min(ess.cap, soc + c * ec);
+            let vn;
+            if (sNext <= 0) vn = V[vOff];
+            else if (sNext >= ess.cap) vn = V[vOff + L];
+            else { const u_ = sNext / ds, lo = Math.min(L - 1, Math.floor(u_)); vn = V[vOff + lo] + (u_ - lo) * (V[vOff + lo + 1] - V[vOff + lo]); }
+            const ng = baseNg + c;
+            const sc = (ng > 0 ? ng * prh : 0) - (ng < 0 ? (-ng) * evh : 0);
+            const q = Math.floor((Math.floor(sc * 1e9 + 0.5) / 1e9 + vn) * 1e9 + 0.5) / 1e9;
+            if (q < bestQ) { bestQ = q; bestC = c; bestU = 0; bestAct = '4:가득충전'; }
+          }
           selfUse += Math.min(lf, pf);
           soc = Math.max(0, Math.min(ess.cap, soc + bestC * ec - bestU / ed));
           chg += bestC; dis += bestU;
-          const ng = (lf - pf) + bestC - bestU;
+          const ng = baseNg + bestC - bestU;
           imp[h] = ng > 0 ? ng : 0; exp[h] = ng < 0 ? -ng : 0;
           if (tr) { tr.socArr[h] = soc; tr.chgArr[h] = bestC; tr.disArr[h] = bestU; tr.actArr[h] = bestAct; }
         }
       }
       const res = { imp, exp, soc, selfUse, chg, dis };
+      if (!opt.trace) {
+        if (DISPATCH_MEMO.length >= 16) DISPATCH_MEMO.shift();
+        DISPATCH_MEMO.push({
+          cap: ess.cap, pmax: ess.pmax, rte: ess.rte, soc0: socStart, gc, fcMode, sigma, L, Hplan,
+          load: Float64Array.from(load), pv: Float64Array.from(pv), pr: Float64Array.from(pr), evArr,
+          res: { imp: Float64Array.from(imp), exp: Float64Array.from(exp), soc, selfUse, chg, dis }
+        });
+      }
       if (tr) Object.assign(res, tr);
       return res;
     }
@@ -373,13 +545,13 @@
     return res;
   }
   function touOpt(P) { // ESS TOU·스마트 운전용 보조 옵션
-    if (!P.touArr) return null;
+    if (!P.touArr) return (P.essMode === 'smart' && P.exportMode === 'net') ? { mode: 'idle' } : null;
     const dayMin = new Float64Array(H), dayMax = new Float64Array(H), pr = P.touArr.price;
     for (let d = 0; d < 365; d++) { let mn = 1e9, mx = -1e9; for (let k = 0; k < 24; k++) { const v = pr[d * 24 + k]; mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let k = 0; k < 24; k++) { dayMin[d * 24 + k] = mn; dayMax[d * 24 + k] = mx; } }
     const mode = (P.essMode === 'smart' && P.exportMode === 'net') ? 'self' : P.essMode;
     const forecast = P.essForecast || 'noisy', sigma = P.essFcSigma != null ? P.essFcSigma : 20;
     const pvMult = (mode === 'smart' && forecast === 'noisy') ? pvNoiseFactors(sigma, ESS_FC_SEED) : null;
-    return { mode, price: pr, dayMin, dayMax, gridCharge: P.gridCharge, forecast, sigma, pvMult, expVal: exportValueFn(P, pr), levels: P.essDpLevels || ESS_DP_LEVELS };
+    return { mode, price: pr, dayMin, dayMax, gridCharge: P.gridCharge, forecast, sigma, pvMult, expVal: exportValueFn(P, pr), levels: P.essDpLevels || ESS_DP_LEVELS, horizon: P.essDpHorizon || ESS_DP_HORIZON };
   }
   // 1년 차 조건의 정상 상태 연간 전기 비용(전기요금 − 매전 수익): ESS 시작 SOC·상계 이월 모두 한 해를 미리 돌린 값
   function yearCost(load, pv, ess, opt, P) {
@@ -494,18 +666,33 @@
       const stW = { carry: 0 }; if (!OFF) annualElecBill(Y1.hourImp, Y1.hourExp, P, stW);
       const bS = OFF ? NOBILL : annualElecBill(Y1.hourImp, Y1.hourExp, P, stW);
       Y1.billVarSteady = bS.bill - Y1.fixedBill - bS.exportIncome; Y1.monthBillSteady = bS.monthBill;
-      if (P.essMode === 'smart' && P.touArr) {
+      if (!OFF && P.essMode === 'smart') {
         const pv0 = new Float64Array(H); for (let h = 0; h < H; h++) pv0[h] = pv1[h] * pvKw;
         const ess1 = { cap: essKwh, pmax: essKwh * P.essCrate, rte: P.essRte };
-        const ruleCost = yearCost(loadA, pv0, ess1, Object.assign({}, opt, { mode: 'tou' }), P);
-        if (P.exportMode === 'net') {
+        if (!P.touArr && P.exportMode === 'net') {
+          const idleCost = bS.bill - bS.exportIncome;
+          const s0Self = essKwh > 0 ? dispatchYear(loadA, pv0, ess1, 0, null).soc : 0;
+          const dSelf = dispatchYear(loadA, pv0, ess1, s0Self, null);
+          const stS = { carry: 0 }; annualElecBill(dSelf.imp, dSelf.exp, P, stS);
+          const bSelf = annualElecBill(dSelf.imp, dSelf.exp, P, stS);
+          const selfCost = bSelf.bill - bSelf.exportIncome;
+          const ssSelf = useAfter > 0 ? 1 - sum(dSelf.imp) / useAfter : 0;
+          const ssSmart = useAfter > 0 ? 1 - y1.imp / useAfter : 0;
+          out.essSmart = { self: selfCost, rule: null, smart: idleCost, smartPerfect: null, note: 'net-idle', selfSuff: { self: ssSelf, smart: ssSmart } };
+        } else if (!P.touArr) {
           const selfCost = bS.bill - bS.exportIncome;
-          out.essSmart = { self: selfCost, rule: ruleCost, smart: selfCost, smartPerfect: selfCost, note: 'net' };
+          out.essSmart = { self: selfCost, rule: null, smart: selfCost, smartPerfect: null, note: 'self' };
         } else {
-          const smartCost = bS.bill - bS.exportIncome;
-          const selfCost = yearCost(loadA, pv0, ess1, null, P);
-          const smartPerfect = opt.forecast === 'perfect' ? smartCost : yearCost(loadA, pv0, ess1, Object.assign({}, opt, { forecast: 'perfect', pvMult: null }), P);
-          out.essSmart = { self: selfCost, rule: ruleCost, smart: smartCost, smartPerfect };
+          const ruleCost = yearCost(loadA, pv0, ess1, Object.assign({}, opt, { mode: 'tou' }), P);
+          if (P.exportMode === 'net') {
+            const selfCost = bS.bill - bS.exportIncome;
+            out.essSmart = { self: selfCost, rule: ruleCost, smart: selfCost, smartPerfect: selfCost, note: 'net' };
+          } else {
+            const smartCost = bS.bill - bS.exportIncome;
+            const selfCost = yearCost(loadA, pv0, ess1, null, P);
+            const smartPerfect = opt.forecast === 'perfect' ? smartCost : (P.skipSmartPerfect ? null : yearCost(loadA, pv0, ess1, Object.assign({}, opt, { forecast: 'perfect', pvMult: null }), P));
+            out.essSmart = { self: selfCost, rule: ruleCost, smart: smartCost, smartPerfect };
+          }
         }
       }
     }
@@ -554,6 +741,16 @@
     return last;
   }
 
-  const api = { H, MONTH, DOW, HOD, MDAYS, ESS_FC_SEED, ESS_DP_LEVELS, ESS_DP_HORIZON, decodeCombo, level1, level2, simulate, hemsShift, minEssForZero, touNP, krMonthBill, touPriceArray, dispatchYear, planDay, touOpt, seasonOf, sum, sumMonthly };
+  function smartPerfectCost(L1, pv1, P) {
+    if (!P.touArr || P.offGrid || P.exportMode === 'net') return null;
+    const loadA = hemsLoad(L1, pv1, P).load;
+    const pvKw = P.pvN * P.pvModW / 1000, essKwh = P.essN * P.essModKwh;
+    const pv0 = new Float64Array(H); for (let h = 0; h < H; h++) pv0[h] = pv1[h] * pvKw;
+    const ess1 = { cap: essKwh, pmax: essKwh * P.essCrate, rte: P.essRte };
+    const opt = touOpt(Object.assign({}, P, { essMode: 'smart', essForecast: 'perfect' }));
+    return yearCost(loadA, pv0, ess1, opt, P);
+  }
+
+  const api = { H, MONTH, DOW, HOD, MDAYS, ESS_FC_SEED, ESS_DP_LEVELS, ESS_DP_HORIZON, MEMO_STATS, resetMemo, decodeCombo, level1, level2, simulate, hemsShift, minEssForZero, smartPerfectCost, touNP, krMonthBill, touPriceArray, dispatchYear, planDay, touOpt, seasonOf, sum, sumMonthly };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SCEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
