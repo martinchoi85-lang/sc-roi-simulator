@@ -19,9 +19,10 @@ sys.path.insert(0, str(ROOT))
 
 from engine.schema import load_country_config
 from engine.weather import load_weather_data
-from engine.occupancy_tus import OccupancyTUSModel, LAUNDRY_DISH_SCALE_BY_OCC
+from engine.occupancy_tus import OccupancyTUSModel, COOKING_ANNUAL_KWH_BY_OCC, LAUNDRY_DISH_SCALE_BY_OCC
 from engine.thermal_5r1c import simulate_thermal_5r1c
-from engine.heat_pump import (generate_event_based_dhw, simulate_dhw_tank_reheat,
+from engine.heat_pump import (DHW_SHOWER_GAP_MIN,
+                              generate_event_based_dhw, simulate_dhw_tank_reheat,
                               mains_water_temp_daily,
                               calculate_hm091hf_cop, calculate_hm091hf_max_capacity,
                               simulate_awhp_space_heating_with_capacity_bound)
@@ -33,6 +34,7 @@ USE_EVENTS_V2 = True  # 수정3: 끼니 기반 조리, 깨어있는 시간 세�
 USE_DHW_V2 = True     # 수정3: 상수도 수온 연동, 탱크 히스테리시스+대기손실
 USE_V4 = True         # 수정4: 빈집 급탕 보온 중지, 세탁·식세기 인원 비례, AWHP 압축기 공유(급탕 우선)
 USE_V5 = True         # 수정5: 내부 발열 재구성(사람 상태별+가전), 냉방 잠열(현열비)
+USE_V7 = True         # 수정7: 거주 인원 4인(성인 4)·조리 460kWh·세탁 1.1·4인 샤워 시차 30분
 APPLIANCE_GAIN_FRAC = {
     "cooking": 0.5,
     "dishwasher": 0.3,
@@ -69,7 +71,7 @@ REGIONS = {
 }
 HOUSES = ["MONO Core 54", "MONO Core 72", "DUO Max 45"]
 HOUSE_KEY = {"MONO Core 54": "C54", "MONO Core 72": "C72", "DUO Max 45": "D45"}
-OCCS = [1, 2, 3]
+OCCS = [1, 2, 3, 4]
 RATES = [1.0, 0.7, 0.5, 0.3, 0.1]
 DT = 0.25
 
@@ -142,21 +144,34 @@ def run_combo(args, out_root=None):
     cop_cool = _v(equip["awhp_system"].get("cop_cool_nominal", 4.4), 4.4)
     boiler_eff = _v(equip.get("gas_boiler", {}).get("thermal_efficiency", equip.get("gas_boiler", {}).get("efficiency", 0.9)), 0.9)
     kwh_per_kg = _v(tariff.get("lpg_net_heating_value_mj_per_kg", 46.3), 46.3) / 3.6
-    dhw_l = generate_event_based_dhw(occupants=occ, is_occupied_15min=tus["is_occupied_15min"],
-                                     occupants_active_15min=tus["occupants_active_15min"],
-                                     is_occupied_day_365=tus["is_occupied_day_365"], seed=42,
-                                     use_dhw_v2=USE_DHW_V2,
-                                     persons_state_15min=np.asarray(tus["persons_state_15min"]))
+    gap_min = DHW_SHOWER_GAP_MIN if (USE_V7 and occ >= 4) else 0
+    dhw_gen = generate_event_based_dhw(occupants=occ, is_occupied_15min=tus["is_occupied_15min"],
+                                       occupants_active_15min=tus["occupants_active_15min"],
+                                       is_occupied_day_365=tus["is_occupied_day_365"], seed=42,
+                                       use_dhw_v2=USE_DHW_V2,
+                                       persons_state_15min=np.asarray(tus["persons_state_15min"]),
+                                       shower_gap_min=gap_min,
+                                       return_stats=USE_V7)
+    if USE_V7:
+        dhw_l, dhw_gap_stats = dhw_gen
+    else:
+        dhw_l, dhw_gap_stats = dhw_gen, {}
+    dhw_details = {}
     if USE_DHW_V2:
         t_mains_daily = mains_water_temp_daily(weather_df["temp_air"].values, reg["lat"])
         t_mains_15m = np.repeat(t_mains_daily, 96)
         q_dhw_kw = dhw_l * 4.186 * (55.0 - t_mains_15m) / 3600.0 / DT
         tank = _v(equip["awhp_system"].get("dhw_tank_volume_liters", 200.0), 200.0)
         occ_15m = np.repeat(tus["is_occupied_day_365"], 96) if USE_V4 else None
-        p_dhw_aw, q_dhw_th_kw, _ = simulate_dhw_tank_reheat(dhw_draw_liters=dhw_l, temp_air=weather_df["temp_air"].values,
-                                                            awhp_cfg=equip["awhp_system"], tank_volume_liters=tank,
-                                                            supply_water_temp=55.0, mains_water_temp=t_mains_15m,
-                                                            dt_hours=DT, use_tank_v2=True, occupied_15min=occ_15m)
+        dhw_res = simulate_dhw_tank_reheat(dhw_draw_liters=dhw_l, temp_air=weather_df["temp_air"].values,
+                                          awhp_cfg=equip["awhp_system"], tank_volume_liters=tank,
+                                          supply_water_temp=55.0, mains_water_temp=t_mains_15m,
+                                          dt_hours=DT, use_tank_v2=True, occupied_15min=occ_15m,
+                                          return_details=USE_V7)
+        if USE_V7:
+            p_dhw_aw, q_dhw_th_kw, _, dhw_details = dhw_res
+        else:
+            p_dhw_aw, q_dhw_th_kw, _ = dhw_res
     else:
         q_dhw_kw = dhw_l * 4.186 * 40.0 / 3600.0 / DT
         tank = _v(equip["awhp_system"].get("dhw_tank_volume_liters", 200.0), 200.0)
@@ -244,6 +259,11 @@ def run_combo(args, out_root=None):
     if USE_V5:
         chk["q_int_people_kwh"] = float(np.sum(q_people_w) * (DT / 1000.0))
         chk["q_int_appliance_kwh"] = float(np.sum(q_app_w) * (DT / 1000.0))
+    if USE_V7:
+        chk["dhw_short_slots"] = int(dhw_details.get("dhw_short_slots", 0))
+        if occ >= 4:
+            chk["dhw_gap_shifted"] = int(dhw_gap_stats.get("dhw_gap_shifted", 0))
+            chk["dhw_gap_unresolved"] = int(dhw_gap_stats.get("dhw_gap_unresolved", 0))
     rec = {"key": key, "house": h_name, "occ": occ, "rate": rate,
            "scales": scales, "occupied_days": int(np.sum(tus["is_occupied_day_365"])),
            "summary": summ,
@@ -275,8 +295,10 @@ def write_meta(region):
             "appliance_model": "events-v3" if (USE_EVENTS_V2 and USE_V4) else ("events-v2" if USE_EVENTS_V2 else ("events-v1" if USE_EVENTS else "expected-curve(v10)")),
             "dhw_model": "tank-v3" if (USE_DHW_V2 and USE_V4) else ("tank-v2" if USE_DHW_V2 else "tank-v1"),
             "hvac_model": "shared-compressor-v1" if USE_V4 else "independent",
-            "cooking_annual_kwh_by_occ": {1: 250, 2: 350, 3: 420} if USE_EVENTS_V2 else {1: 420, 2: 420, 3: 420},
-            "laundry_scale_by_occ": {int(k): v for k, v in LAUNDRY_DISH_SCALE_BY_OCC.items()} if USE_V4 else {1: 1.0, 2: 1.0, 3: 1.0},
+            "occupancy_max": 4 if USE_V7 else 3,
+            "dhw_stagger": "household-gap-v1" if USE_V7 else "none",
+            "cooking_annual_kwh_by_occ": ({int(k): int(v) for k, v in COOKING_ANNUAL_KWH_BY_OCC.items() if (USE_V7 or k <= 3)} if USE_EVENTS_V2 else ({1: 420, 2: 420, 3: 420, 4: 420} if USE_V7 else {1: 420, 2: 420, 3: 420})),
+            "laundry_scale_by_occ": ({int(k): v for k, v in LAUNDRY_DISH_SCALE_BY_OCC.items() if (USE_V7 or k <= 3)} if USE_V4 else ({1: 1.0, 2: 1.0, 3: 1.0, 4: 1.0} if USE_V7 else {1: 1.0, 2: 1.0, 3: 1.0})),
             "gain_model": "state-appliance-v1" if USE_V5 else "legacy",
             "cooling_latent": "shr-v1" if USE_V5 else "sensible-only",
             "appliance_gain_frac": dict(APPLIANCE_GAIN_FRAC) if USE_V5 else {},
@@ -300,7 +322,8 @@ def main():
     if a.index_only:
         build_index(a.region); return
     print("PV 1kW 연간 kWh:", write_meta(a.region), flush=True)
-    combos = [(a.region, h, o, r) for h in HOUSES for o in OCCS for r in RATES]
+    occs = OCCS if USE_V7 else [1, 2, 3]
+    combos = [(a.region, h, o, r) for h in HOUSES for o in occs for r in RATES]
     if a.only:
         h, o, r = a.only.split("|"); combos = [(a.region, h, int(o), float(r))]
     elif a.force:
@@ -311,7 +334,8 @@ def main():
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for rec in ex.map(run_combo, combos):
             print(rec["key"], rec["sec"], "s", rec["check"], flush=True); recs.append(rec)
-    print("DONE", len(recs), "남은 조합:", 45 - len(list(out.glob("c_*.js"))))
+    total_combos = len(HOUSES) * len(occs) * len(RATES)
+    print("DONE", len(recs), "남은 조합:", total_combos - len(list(out.glob("c_*.js"))))
     build_index(a.region)
 
 

@@ -1,5 +1,5 @@
 """시뮬레이터 배포본 만들기: simulator/dist/SC_ROI_Simulator/ (+ zip).
-- data/<region>/ 에 meta.js 와 45개 조합 파일이 모두 있는 지역만 '사용 가능'으로 regions.js에 기록
+- data/<region>/ 에 meta.js 와 45개(또는 60개) 조합 파일이 모두 있는 지역만 '사용 가능'으로 regions.js에 기록
 - index.html을 더블클릭하면 인터넷 없이 열린다(데이터를 <script>로 읽으므로 file:// 에서도 동작)
 사용: python simulator/build.py
 """
@@ -11,7 +11,7 @@ DIST = HERE / "dist" / "SC_ROI_Simulator"
 def main():
     avail = {}
     for d in sorted((HERE / "data").iterdir()):
-        if d.is_dir() and (d / "meta.js").exists() and len(list(d.glob("c_*.js"))) == 45:
+        if d.is_dir() and (d / "meta.js").exists() and len(list(d.glob("c_*.js"))) in (45, 60):
             avail[d.name] = True
     ver = "KR-v1 " + datetime.date.today().isoformat()
     (HERE / "data" / "regions.js").write_text(f"window.SCREGIONS={json.dumps(avail)};window.SCREGIONS_VER={json.dumps(ver)};\n", encoding="utf-8")

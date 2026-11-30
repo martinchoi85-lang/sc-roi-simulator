@@ -22,8 +22,8 @@ def resample_10m_to_15m_conservative(arr_10m: np.ndarray) -> np.ndarray:
 
 
 # Discrete appliance event simulation constants (v2 / v3)
-COOKING_ANNUAL_KWH_BY_OCC = {1: 250.0, 2: 350.0, 3: 420.0}
-LAUNDRY_DISH_SCALE_BY_OCC = {1: 0.6, 2: 0.83, 3: 1.0}
+COOKING_ANNUAL_KWH_BY_OCC = {1: 250.0, 2: 350.0, 3: 420.0, 4: 460.0}
+LAUNDRY_DISH_SCALE_BY_OCC = {1: 0.6, 2: 0.83, 3: 1.0, 4: 1.1}
 
 
 class OccupancyTUSModel:
@@ -1210,12 +1210,15 @@ class OccupancyTUSModel:
         # 1 person: 'avg'
         # 2 persons: 'male', 'female'
         # 3 persons: 'male', 'female', 'avg'
+        # 4+ persons: alternating 'male', 'female' (+ 'avg' if odd)
         if self.occupants == 1:
             person_types = ["avg"]
         elif self.occupants == 2:
             person_types = ["male", "female"]
-        else:
+        elif self.occupants == 3:
             person_types = ["male", "female", "avg"]
+        else:
+            person_types = (["male", "female"] * (self.occupants // 2)) + (["avg"] if self.occupants % 2 else [])
 
         # Track daily paths (365 days x 144 steps x occupants)
         # States: 0: away(외출), 1: home_active(재택 활동), 2: sleep(수면)

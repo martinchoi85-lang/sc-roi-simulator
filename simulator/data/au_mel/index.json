@@ -32,7 +32,8 @@
     "unmet_hours": 10.8,
     "comp_peak_kw": 2.734108,
     "q_int_people_kwh": 46.445,
-    "q_int_appliance_kwh": 1186.4095315887848
+    "q_int_appliance_kwh": 1186.4095315887848,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -66,7 +67,8 @@
     "unmet_hours": 27.2,
     "comp_peak_kw": 2.929926,
     "q_int_people_kwh": 358.46,
-    "q_int_appliance_kwh": 1826.2903675033026
+    "q_int_appliance_kwh": 1826.2903675033026,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -100,7 +102,8 @@
     "unmet_hours": 25.2,
     "comp_peak_kw": 2.981984,
     "q_int_people_kwh": 138.28,
-    "q_int_appliance_kwh": 1328.5636710156834
+    "q_int_appliance_kwh": 1328.5636710156834,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -134,7 +137,8 @@
     "unmet_hours": 23.5,
     "comp_peak_kw": 2.693603,
     "q_int_people_kwh": 207.15,
-    "q_int_appliance_kwh": 1470.7178264567667
+    "q_int_appliance_kwh": 1470.7178264567667,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -168,7 +172,8 @@
     "unmet_hours": 25.5,
     "comp_peak_kw": 2.910384,
     "q_int_people_kwh": 247.79,
-    "q_int_appliance_kwh": 1612.8430118926174
+    "q_int_appliance_kwh": 1612.8430118926174,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -202,7 +207,8 @@
     "unmet_hours": 12.0,
     "comp_peak_kw": 2.77585,
     "q_int_people_kwh": 83.45,
-    "q_int_appliance_kwh": 1225.078559002169
+    "q_int_appliance_kwh": 1225.078559002169,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -236,7 +242,8 @@
     "unmet_hours": 22.2,
     "comp_peak_kw": 2.929926,
     "q_int_people_kwh": 699.52,
-    "q_int_appliance_kwh": 2213.635842050222
+    "q_int_appliance_kwh": 2213.635842050222,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -270,7 +277,8 @@
     "unmet_hours": 25.5,
     "comp_peak_kw": 2.857653,
     "q_int_people_kwh": 262.43,
-    "q_int_appliance_kwh": 1444.7853157096642
+    "q_int_appliance_kwh": 1444.7853157096642,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -304,7 +312,8 @@
     "unmet_hours": 27.5,
     "comp_peak_kw": 2.765296,
     "q_int_people_kwh": 387.035,
-    "q_int_appliance_kwh": 1664.4612681828926
+    "q_int_appliance_kwh": 1664.4612681828926,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -338,7 +347,8 @@
     "unmet_hours": 29.5,
     "comp_peak_kw": 2.910384,
     "q_int_people_kwh": 525.335,
-    "q_int_appliance_kwh": 1884.161296971174
+    "q_int_appliance_kwh": 1884.161296971174,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -372,7 +382,8 @@
     "unmet_hours": 13.8,
     "comp_peak_kw": 2.734108,
     "q_int_people_kwh": 134.29,
-    "q_int_appliance_kwh": 1262.1223852119176
+    "q_int_appliance_kwh": 1262.1223852119176,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -406,7 +417,8 @@
     "unmet_hours": 13.5,
     "comp_peak_kw": 2.797203,
     "q_int_people_kwh": 1048.01,
-    "q_int_appliance_kwh": 2583.8909205011305
+    "q_int_appliance_kwh": 2583.8909205011305,
+    "dhw_short_slots": 1
    }
   },
   {
@@ -440,7 +452,8 @@
     "unmet_hours": 23.8,
     "comp_peak_kw": 2.857653,
     "q_int_people_kwh": 406.2,
-    "q_int_appliance_kwh": 1555.8101906250001
+    "q_int_appliance_kwh": 1555.8101906250001,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -474,7 +487,8 @@
     "unmet_hours": 23.0,
     "comp_peak_kw": 2.765296,
     "q_int_people_kwh": 575.115,
-    "q_int_appliance_kwh": 1849.480387120116
+    "q_int_appliance_kwh": 1849.480387120116,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -508,7 +522,193 @@
     "unmet_hours": 21.0,
     "comp_peak_kw": 2.981984,
     "q_int_people_kwh": 784.3050000000001,
-    "q_int_appliance_kwh": 2143.2050400000007
+    "q_int_appliance_kwh": 2143.2050400000007,
+    "dhw_short_slots": 0
+   }
+  },
+  {
+   "key": "C54_4_10",
+   "house": "MONO Core 54",
+   "occ": 4,
+   "rate": 0.1,
+   "occupied_days": 36,
+   "summary": {
+    "cook": 46.0,
+    "laundry": 14.3,
+    "plug": 131.4,
+    "light": 23.383,
+    "fridge": 1115.292,
+    "cool_base": 31.096,
+    "gas_heat_kg": 11.105,
+    "gas_dhw_kg": 40.045,
+    "heat_th_base": 128.537,
+    "dhw_th": 463.52,
+    "aw_heat": 25.36,
+    "aw_backup": 20.25,
+    "aw_dhw": 208.869,
+    "aw_cool": 31.096,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 1330.375,
+    "base_elec_sum": 1330.375,
+    "aw_heat_total": 45.61,
+    "aw_heat_split": 45.61,
+    "unmet_hours": 15.8,
+    "comp_peak_kw": 2.810173,
+    "q_int_people_kwh": 165.685,
+    "q_int_appliance_kwh": 1297.3654869872423,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 17,
+    "dhw_gap_unresolved": 0
+   }
+  },
+  {
+   "key": "C54_4_100",
+   "house": "MONO Core 54",
+   "occ": 4,
+   "rate": 1.0,
+   "occupied_days": 365,
+   "summary": {
+    "cook": 460.0,
+    "laundry": 143.0,
+    "plug": 1314.0,
+    "light": 233.989,
+    "fridge": 1115.292,
+    "cool_base": 167.339,
+    "gas_heat_kg": 19.474,
+    "gas_dhw_kg": 407.492,
+    "heat_th_base": 225.409,
+    "dhw_th": 4716.716,
+    "aw_heat": 55.43,
+    "aw_backup": 0.0,
+    "aw_dhw": 1560.92,
+    "aw_cool": 167.348,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 3266.281,
+    "base_elec_sum": 3266.281,
+    "aw_heat_total": 55.43,
+    "aw_heat_split": 55.43,
+    "unmet_hours": 11.5,
+    "comp_peak_kw": 2.931895,
+    "q_int_people_kwh": 1363.365,
+    "q_int_appliance_kwh": 2936.1812873505196,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 232,
+    "dhw_gap_unresolved": 1
+   }
+  },
+  {
+   "key": "C54_4_30",
+   "house": "MONO Core 54",
+   "occ": 4,
+   "rate": 0.3,
+   "occupied_days": 110,
+   "summary": {
+    "cook": 138.0,
+    "laundry": 42.9,
+    "plug": 394.2,
+    "light": 70.177,
+    "fridge": 1115.292,
+    "cool_base": 72.816,
+    "gas_heat_kg": 21.691,
+    "gas_dhw_kg": 122.48,
+    "heat_th_base": 251.074,
+    "dhw_th": 1417.708,
+    "aw_heat": 53.656,
+    "aw_backup": 27.0,
+    "aw_dhw": 526.967,
+    "aw_cool": 72.806,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 1760.569,
+    "base_elec_sum": 1760.569,
+    "aw_heat_total": 80.656,
+    "aw_heat_split": 80.656,
+    "unmet_hours": 22.5,
+    "comp_peak_kw": 2.981984,
+    "q_int_people_kwh": 542.395,
+    "q_int_appliance_kwh": 1661.5389892661096,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 51,
+    "dhw_gap_unresolved": 0
+   }
+  },
+  {
+   "key": "C54_4_50",
+   "house": "MONO Core 54",
+   "occ": 4,
+   "rate": 0.5,
+   "occupied_days": 182,
+   "summary": {
+    "cook": 230.0,
+    "laundry": 71.5,
+    "plug": 657.0,
+    "light": 117.035,
+    "fridge": 1115.292,
+    "cool_base": 101.424,
+    "gas_heat_kg": 23.772,
+    "gas_dhw_kg": 202.76,
+    "heat_th_base": 275.161,
+    "dhw_th": 2346.946,
+    "aw_heat": 58.882,
+    "aw_backup": 24.75,
+    "aw_dhw": 820.11,
+    "aw_cool": 101.411,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 2190.827,
+    "base_elec_sum": 2190.827,
+    "aw_heat_total": 83.632,
+    "aw_heat_split": 83.632,
+    "unmet_hours": 21.8,
+    "comp_peak_kw": 2.797203,
+    "q_int_people_kwh": 782.765,
+    "q_int_appliance_kwh": 2025.7769867834397,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 112,
+    "dhw_gap_unresolved": 1
+   }
+  },
+  {
+   "key": "C54_4_70",
+   "house": "MONO Core 54",
+   "occ": 4,
+   "rate": 0.7,
+   "occupied_days": 255,
+   "summary": {
+    "cook": 322.0,
+    "laundry": 100.1,
+    "plug": 919.8,
+    "light": 163.828,
+    "fridge": 1115.292,
+    "cool_base": 137.031,
+    "gas_heat_kg": 28.732,
+    "gas_dhw_kg": 284.338,
+    "heat_th_base": 332.572,
+    "dhw_th": 3291.211,
+    "aw_heat": 75.093,
+    "aw_backup": 18.75,
+    "aw_dhw": 1120.265,
+    "aw_cool": 137.03,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 2621.02,
+    "base_elec_sum": 2621.02,
+    "aw_heat_total": 93.843,
+    "aw_heat_split": 93.843,
+    "unmet_hours": 24.5,
+    "comp_peak_kw": 2.929926,
+    "q_int_people_kwh": 1025.6,
+    "q_int_appliance_kwh": 2389.9497755866264,
+    "dhw_short_slots": 1,
+    "dhw_gap_shifted": 161,
+    "dhw_gap_unresolved": 4
    }
   },
   {
@@ -542,7 +742,8 @@
     "unmet_hours": 15.2,
     "comp_peak_kw": 2.734108,
     "q_int_people_kwh": 46.445,
-    "q_int_appliance_kwh": 1201.8091676448598
+    "q_int_appliance_kwh": 1201.8091676448598,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -576,7 +777,8 @@
     "unmet_hours": 41.0,
     "comp_peak_kw": 2.929926,
     "q_int_people_kwh": 358.46,
-    "q_int_appliance_kwh": 1980.2247961294586
+    "q_int_appliance_kwh": 1980.2247961294586,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -610,7 +812,8 @@
     "unmet_hours": 36.0,
     "comp_peak_kw": 2.981984,
     "q_int_people_kwh": 138.28,
-    "q_int_appliance_kwh": 1374.7342558711725
+    "q_int_appliance_kwh": 1374.7342558711725,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -644,7 +847,8 @@
     "unmet_hours": 35.2,
     "comp_peak_kw": 2.693603,
     "q_int_people_kwh": 207.15,
-    "q_int_appliance_kwh": 1547.659365716635
+    "q_int_appliance_kwh": 1547.659365716635,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -678,7 +882,8 @@
     "unmet_hours": 37.0,
     "comp_peak_kw": 2.910384,
     "q_int_people_kwh": 247.79,
-    "q_int_appliance_kwh": 1720.5453660550336
+    "q_int_appliance_kwh": 1720.5453660550336,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -712,7 +917,8 @@
     "unmet_hours": 17.5,
     "comp_peak_kw": 2.77585,
     "q_int_people_kwh": 83.45,
-    "q_int_appliance_kwh": 1243.2109046529283
+    "q_int_appliance_kwh": 1243.2109046529283,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -746,7 +952,8 @@
     "unmet_hours": 36.0,
     "comp_peak_kw": 2.929926,
     "q_int_people_kwh": 699.52,
-    "q_int_appliance_kwh": 2395.1266867678
+    "q_int_appliance_kwh": 2395.1266867678,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -780,7 +987,8 @@
     "unmet_hours": 36.0,
     "comp_peak_kw": 2.857653,
     "q_int_people_kwh": 262.43,
-    "q_int_appliance_kwh": 1499.2291262080466
+    "q_int_appliance_kwh": 1499.2291262080466,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -814,7 +1022,8 @@
     "unmet_hours": 41.8,
     "comp_peak_kw": 2.765296,
     "q_int_people_kwh": 387.035,
-    "q_int_appliance_kwh": 1755.2057620469052
+    "q_int_appliance_kwh": 1755.2057620469052,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -848,7 +1057,8 @@
     "unmet_hours": 44.8,
     "comp_peak_kw": 2.910384,
     "q_int_people_kwh": 525.335,
-    "q_int_appliance_kwh": 2011.214900911085
+    "q_int_appliance_kwh": 2011.214900911085,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -882,7 +1092,8 @@
     "unmet_hours": 18.5,
     "comp_peak_kw": 2.734108,
     "q_int_people_kwh": 134.29,
-    "q_int_appliance_kwh": 1282.3055200360889
+    "q_int_appliance_kwh": 1282.3055200360889,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -916,7 +1127,8 @@
     "unmet_hours": 27.2,
     "comp_peak_kw": 2.797203,
     "q_int_people_kwh": 1048.01,
-    "q_int_appliance_kwh": 2785.8255426765263
+    "q_int_appliance_kwh": 2785.8255426765263,
+    "dhw_short_slots": 1
    }
   },
   {
@@ -950,7 +1162,8 @@
     "unmet_hours": 36.0,
     "comp_peak_kw": 2.857653,
     "q_int_people_kwh": 406.2,
-    "q_int_appliance_kwh": 1616.3690573437502
+    "q_int_appliance_kwh": 1616.3690573437502,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -984,7 +1197,8 @@
     "unmet_hours": 35.2,
     "comp_peak_kw": 2.765296,
     "q_int_people_kwh": 575.115,
-    "q_int_appliance_kwh": 1950.4088226121567
+    "q_int_appliance_kwh": 1950.4088226121567,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1018,7 +1232,193 @@
     "unmet_hours": 35.8,
     "comp_peak_kw": 2.981984,
     "q_int_people_kwh": 784.3050000000001,
-    "q_int_appliance_kwh": 2284.522104
+    "q_int_appliance_kwh": 2284.522104,
+    "dhw_short_slots": 0
+   }
+  },
+  {
+   "key": "C72_4_10",
+   "house": "MONO Core 72",
+   "occ": 4,
+   "rate": 0.1,
+   "occupied_days": 36,
+   "summary": {
+    "cook": 46.0,
+    "laundry": 58.3,
+    "plug": 131.4,
+    "light": 31.568,
+    "fridge": 1115.292,
+    "cool_base": 31.617,
+    "gas_heat_kg": 16.8,
+    "gas_dhw_kg": 40.045,
+    "heat_th_base": 194.463,
+    "dhw_th": 463.52,
+    "aw_heat": 37.897,
+    "aw_backup": 31.5,
+    "aw_dhw": 208.869,
+    "aw_cool": 31.617,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 1382.56,
+    "base_elec_sum": 1382.56,
+    "aw_heat_total": 69.397,
+    "aw_heat_split": 69.397,
+    "unmet_hours": 20.5,
+    "comp_peak_kw": 2.810173,
+    "q_int_people_kwh": 165.685,
+    "q_int_appliance_kwh": 1318.749707432777,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 17,
+    "dhw_gap_unresolved": 0
+   }
+  },
+  {
+   "key": "C72_4_100",
+   "house": "MONO Core 72",
+   "occ": 4,
+   "rate": 1.0,
+   "occupied_days": 365,
+   "summary": {
+    "cook": 460.0,
+    "laundry": 583.0,
+    "plug": 1314.0,
+    "light": 315.886,
+    "fridge": 1115.292,
+    "cool_base": 159.292,
+    "gas_heat_kg": 32.957,
+    "gas_dhw_kg": 407.492,
+    "heat_th_base": 381.475,
+    "dhw_th": 4716.716,
+    "aw_heat": 92.511,
+    "aw_backup": 0.75,
+    "aw_dhw": 1560.92,
+    "aw_cool": 159.299,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 3788.178,
+    "base_elec_sum": 3788.178,
+    "aw_heat_total": 93.261,
+    "aw_heat_split": 93.261,
+    "unmet_hours": 20.2,
+    "comp_peak_kw": 2.931895,
+    "q_int_people_kwh": 1363.365,
+    "q_int_appliance_kwh": 3150.077537923202,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 232,
+    "dhw_gap_unresolved": 1
+   }
+  },
+  {
+   "key": "C72_4_30",
+   "house": "MONO Core 72",
+   "occ": 4,
+   "rate": 0.3,
+   "occupied_days": 110,
+   "summary": {
+    "cook": 138.0,
+    "laundry": 174.9,
+    "plug": 394.2,
+    "light": 94.739,
+    "fridge": 1115.292,
+    "cool_base": 70.199,
+    "gas_heat_kg": 32.913,
+    "gas_dhw_kg": 122.48,
+    "heat_th_base": 380.963,
+    "dhw_th": 1417.708,
+    "aw_heat": 81.226,
+    "aw_backup": 39.75,
+    "aw_dhw": 526.967,
+    "aw_cool": 70.197,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 1917.131,
+    "base_elec_sum": 1917.131,
+    "aw_heat_total": 120.976,
+    "aw_heat_split": 120.976,
+    "unmet_hours": 32.0,
+    "comp_peak_kw": 2.981984,
+    "q_int_people_kwh": 542.395,
+    "q_int_appliance_kwh": 1725.7009355092482,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 51,
+    "dhw_gap_unresolved": 0
+   }
+  },
+  {
+   "key": "C72_4_50",
+   "house": "MONO Core 72",
+   "occ": 4,
+   "rate": 0.5,
+   "occupied_days": 182,
+   "summary": {
+    "cook": 230.0,
+    "laundry": 291.5,
+    "plug": 657.0,
+    "light": 157.997,
+    "fridge": 1115.292,
+    "cool_base": 96.234,
+    "gas_heat_kg": 36.497,
+    "gas_dhw_kg": 202.76,
+    "heat_th_base": 422.455,
+    "dhw_th": 2346.946,
+    "aw_heat": 90.059,
+    "aw_backup": 39.75,
+    "aw_dhw": 820.11,
+    "aw_cool": 96.233,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 2451.789,
+    "base_elec_sum": 2451.789,
+    "aw_heat_total": 129.809,
+    "aw_heat_split": 129.809,
+    "unmet_hours": 30.8,
+    "comp_peak_kw": 2.797203,
+    "q_int_people_kwh": 782.765,
+    "q_int_appliance_kwh": 2132.7392321576435,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 112,
+    "dhw_gap_unresolved": 1
+   }
+  },
+  {
+   "key": "C72_4_70",
+   "house": "MONO Core 72",
+   "occ": 4,
+   "rate": 0.7,
+   "occupied_days": 255,
+   "summary": {
+    "cook": 322.0,
+    "laundry": 408.1,
+    "plug": 919.8,
+    "light": 221.167,
+    "fridge": 1115.292,
+    "cool_base": 131.554,
+    "gas_heat_kg": 43.513,
+    "gas_dhw_kg": 284.338,
+    "heat_th_base": 503.661,
+    "dhw_th": 3291.211,
+    "aw_heat": 113.243,
+    "aw_backup": 31.5,
+    "aw_dhw": 1120.265,
+    "aw_cool": 131.554,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 2986.359,
+    "base_elec_sum": 2986.359,
+    "aw_heat_total": 144.743,
+    "aw_heat_split": 144.743,
+    "unmet_hours": 38.5,
+    "comp_peak_kw": 2.929926,
+    "q_int_people_kwh": 1025.6,
+    "q_int_appliance_kwh": 2539.6894970419453,
+    "dhw_short_slots": 1,
+    "dhw_gap_shifted": 161,
+    "dhw_gap_unresolved": 4
    }
   },
   {
@@ -1052,7 +1452,8 @@
     "unmet_hours": 11.0,
     "comp_peak_kw": 2.734108,
     "q_int_people_kwh": 46.445,
-    "q_int_appliance_kwh": 1189.8784802616822
+    "q_int_appliance_kwh": 1189.8784802616822,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1086,7 +1487,8 @@
     "unmet_hours": 26.0,
     "comp_peak_kw": 2.929926,
     "q_int_people_kwh": 358.46,
-    "q_int_appliance_kwh": 1861.0080349009247
+    "q_int_appliance_kwh": 1861.0080349009247,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1120,7 +1522,8 @@
     "unmet_hours": 24.5,
     "comp_peak_kw": 2.981984,
     "q_int_people_kwh": 138.28,
-    "q_int_appliance_kwh": 1338.9834048909634
+    "q_int_appliance_kwh": 1338.9834048909634,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1154,7 +1557,8 @@
     "unmet_hours": 22.2,
     "comp_peak_kw": 2.693603,
     "q_int_people_kwh": 207.15,
-    "q_int_appliance_kwh": 1488.0883429840221
+    "q_int_appliance_kwh": 1488.0883429840221,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1188,7 +1592,8 @@
     "unmet_hours": 24.0,
     "comp_peak_kw": 2.910384,
     "q_int_people_kwh": 247.79,
-    "q_int_appliance_kwh": 1637.1689248134226
+    "q_int_appliance_kwh": 1637.1689248134226,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1222,7 +1627,8 @@
     "unmet_hours": 12.0,
     "comp_peak_kw": 2.77585,
     "q_int_people_kwh": 83.45,
-    "q_int_appliance_kwh": 1231.319925531453
+    "q_int_appliance_kwh": 1231.319925531453,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1256,7 +1662,8 @@
     "unmet_hours": 20.0,
     "comp_peak_kw": 2.929926,
     "q_int_people_kwh": 699.52,
-    "q_int_appliance_kwh": 2275.9733412792607
+    "q_int_appliance_kwh": 2275.9733412792607,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1290,7 +1697,8 @@
     "unmet_hours": 25.0,
     "comp_peak_kw": 2.857653,
     "q_int_people_kwh": 262.43,
-    "q_int_appliance_kwh": 1463.4881320966435
+    "q_int_appliance_kwh": 1463.4881320966435,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1324,7 +1732,8 @@
     "unmet_hours": 27.2,
     "comp_peak_kw": 2.765296,
     "q_int_people_kwh": 387.035,
-    "q_int_appliance_kwh": 1695.6304402870987
+    "q_int_appliance_kwh": 1695.6304402870987,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1358,7 +1767,8 @@
     "unmet_hours": 26.5,
     "comp_peak_kw": 2.910384,
     "q_int_people_kwh": 525.335,
-    "q_int_appliance_kwh": 1927.7929904165055
+    "q_int_appliance_kwh": 1927.7929904165055,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1392,7 +1802,8 @@
     "unmet_hours": 13.5,
     "comp_peak_kw": 2.734108,
     "q_int_people_kwh": 134.29,
-    "q_int_appliance_kwh": 1270.3988423818716
+    "q_int_appliance_kwh": 1270.3988423818716,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1426,7 +1837,8 @@
     "unmet_hours": 15.2,
     "comp_peak_kw": 2.797203,
     "q_int_people_kwh": 1048.01,
-    "q_int_appliance_kwh": 2666.6084998287283
+    "q_int_appliance_kwh": 2666.6084998287283,
+    "dhw_short_slots": 1
    }
   },
   {
@@ -1460,7 +1872,8 @@
     "unmet_hours": 24.0,
     "comp_peak_kw": 2.857653,
     "q_int_people_kwh": 406.2,
-    "q_int_appliance_kwh": 1580.6352565624998
+    "q_int_appliance_kwh": 1580.6352565624998,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1494,7 +1907,8 @@
     "unmet_hours": 22.5,
     "comp_peak_kw": 2.765296,
     "q_int_people_kwh": 575.115,
-    "q_int_appliance_kwh": 1890.856866208394
+    "q_int_appliance_kwh": 1890.856866208394,
+    "dhw_short_slots": 0
    }
   },
   {
@@ -1528,7 +1942,193 @@
     "unmet_hours": 21.5,
     "comp_peak_kw": 2.981984,
     "q_int_people_kwh": 784.3050000000001,
-    "q_int_appliance_kwh": 2201.124259555556
+    "q_int_appliance_kwh": 2201.124259555556,
+    "dhw_short_slots": 0
+   }
+  },
+  {
+   "key": "D45_4_10",
+   "house": "DUO Max 45",
+   "occ": 4,
+   "rate": 0.1,
+   "occupied_days": 36,
+   "summary": {
+    "cook": 46.0,
+    "laundry": 58.3,
+    "plug": 131.4,
+    "light": 19.659,
+    "fridge": 1115.292,
+    "cool_base": 31.264,
+    "gas_heat_kg": 10.297,
+    "gas_dhw_kg": 40.045,
+    "heat_th_base": 119.186,
+    "dhw_th": 463.52,
+    "aw_heat": 23.377,
+    "aw_backup": 19.5,
+    "aw_dhw": 208.869,
+    "aw_cool": 31.264,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 1370.651,
+    "base_elec_sum": 1370.651,
+    "aw_heat_total": 42.877,
+    "aw_heat_split": 42.877,
+    "unmet_hours": 14.8,
+    "comp_peak_kw": 2.810173,
+    "q_int_people_kwh": 165.685,
+    "q_int_appliance_kwh": 1306.8414501707555,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 17,
+    "dhw_gap_unresolved": 0
+   }
+  },
+  {
+   "key": "D45_4_100",
+   "house": "DUO Max 45",
+   "occ": 4,
+   "rate": 1.0,
+   "occupied_days": 365,
+   "summary": {
+    "cook": 460.0,
+    "laundry": 583.0,
+    "plug": 1314.0,
+    "light": 196.724,
+    "fridge": 1115.292,
+    "cool_base": 185.331,
+    "gas_heat_kg": 20.127,
+    "gas_dhw_kg": 407.492,
+    "heat_th_base": 232.971,
+    "dhw_th": 4716.716,
+    "aw_heat": 57.114,
+    "aw_backup": 0.0,
+    "aw_dhw": 1560.92,
+    "aw_cool": 185.329,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 3669.016,
+    "base_elec_sum": 3669.016,
+    "aw_heat_total": 57.114,
+    "aw_heat_split": 57.114,
+    "unmet_hours": 12.8,
+    "comp_peak_kw": 2.931895,
+    "q_int_people_kwh": 1363.365,
+    "q_int_appliance_kwh": 3030.916326772474,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 232,
+    "dhw_gap_unresolved": 1
+   }
+  },
+  {
+   "key": "D45_4_30",
+   "house": "DUO Max 45",
+   "occ": 4,
+   "rate": 0.3,
+   "occupied_days": 110,
+   "summary": {
+    "cook": 138.0,
+    "laundry": 174.9,
+    "plug": 394.2,
+    "light": 59.001,
+    "fridge": 1115.292,
+    "cool_base": 77.292,
+    "gas_heat_kg": 20.977,
+    "gas_dhw_kg": 122.48,
+    "heat_th_base": 242.807,
+    "dhw_th": 1417.708,
+    "aw_heat": 51.82,
+    "aw_backup": 26.25,
+    "aw_dhw": 526.967,
+    "aw_cool": 77.269,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 1881.393,
+    "base_elec_sum": 1881.393,
+    "aw_heat_total": 78.07,
+    "aw_heat_split": 78.07,
+    "unmet_hours": 21.2,
+    "comp_peak_kw": 2.981984,
+    "q_int_people_kwh": 542.395,
+    "q_int_appliance_kwh": 1689.962653938544,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 51,
+    "dhw_gap_unresolved": 0
+   }
+  },
+  {
+   "key": "D45_4_50",
+   "house": "DUO Max 45",
+   "occ": 4,
+   "rate": 0.5,
+   "occupied_days": 182,
+   "summary": {
+    "cook": 230.0,
+    "laundry": 291.5,
+    "plug": 657.0,
+    "light": 98.396,
+    "fridge": 1115.292,
+    "cool_base": 110.723,
+    "gas_heat_kg": 23.304,
+    "gas_dhw_kg": 202.76,
+    "heat_th_base": 269.747,
+    "dhw_th": 2346.946,
+    "aw_heat": 57.081,
+    "aw_backup": 27.75,
+    "aw_dhw": 820.11,
+    "aw_cool": 110.7,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 2392.188,
+    "base_elec_sum": 2392.188,
+    "aw_heat_total": 84.831,
+    "aw_heat_split": 84.831,
+    "unmet_hours": 19.5,
+    "comp_peak_kw": 2.797203,
+    "q_int_people_kwh": 782.765,
+    "q_int_appliance_kwh": 2073.1380814808917,
+    "dhw_short_slots": 0,
+    "dhw_gap_shifted": 112,
+    "dhw_gap_unresolved": 1
+   }
+  },
+  {
+   "key": "D45_4_70",
+   "house": "DUO Max 45",
+   "occ": 4,
+   "rate": 0.7,
+   "occupied_days": 255,
+   "summary": {
+    "cook": 322.0,
+    "laundry": 408.1,
+    "plug": 919.8,
+    "light": 137.737,
+    "fridge": 1115.292,
+    "cool_base": 148.837,
+    "gas_heat_kg": 28.848,
+    "gas_dhw_kg": 284.338,
+    "heat_th_base": 333.913,
+    "dhw_th": 3291.211,
+    "aw_heat": 75.396,
+    "aw_backup": 18.75,
+    "aw_dhw": 1120.265,
+    "aw_cool": 148.829,
+    "aw_standby": 87.6
+   },
+   "check": {
+    "app_sum": 2902.929,
+    "base_elec_sum": 2902.929,
+    "aw_heat_total": 94.146,
+    "aw_heat_split": 94.146,
+    "unmet_hours": 25.2,
+    "comp_peak_kw": 2.929926,
+    "q_int_people_kwh": 1025.6,
+    "q_int_appliance_kwh": 2456.258685400608,
+    "dhw_short_slots": 1,
+    "dhw_gap_shifted": 161,
+    "dhw_gap_unresolved": 4
    }
   }
  ]

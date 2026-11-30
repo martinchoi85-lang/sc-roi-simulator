@@ -229,6 +229,9 @@ def mains_water_temp_daily(temp_air: np.ndarray, latitude: float) -> np.ndarray:
     return np.maximum(4.0, t_mains_c)
 
 
+DHW_SHOWER_GAP_MIN = 30
+
+
 def generate_event_based_dhw(
     occupants: int,
     is_occupied_15min: np.ndarray,
@@ -237,7 +240,9 @@ def generate_event_based_dhw(
     seed: int = 42,
     use_dhw_v2: bool = False,
     persons_state_15min: Optional[np.ndarray] = None,
-) -> np.ndarray:
+    shower_gap_min: int = 0,
+    return_stats: bool = False,
+) -> Union[np.ndarray, Tuple[np.ndarray, Dict[str, int]]]:
     """Generates 15-minute event-based domestic hot water draw profile.
 
     Rules:
@@ -252,6 +257,9 @@ def generate_event_based_dhw(
     n_steps = len(is_occupied_15min)
     dhw_draw_liters = np.zeros(n_steps, dtype=float)
     rng = np.random.default_rng(seed)
+    dhw_gap_shifted = 0
+    dhw_gap_unresolved = 0
+    gap_slots = int(round(shower_gap_min / 15.0)) if shower_gap_min > 0 else 0
 
     steps_per_day = 96
     for d in range(365):
@@ -285,6 +293,9 @@ def generate_event_based_dhw(
                 dhw_draw_liters[s_idx + chosen_indices[1]] += 15.0
                 dhw_draw_liters[s_idx + chosen_indices[2]] += 10.0
         else:
+            day_showers = []
+            day_basins = []
+            day_cands = []
             for p in range(occupants):
                 if persons_state_15min is not None and len(persons_state_15min) > p:
                     p_active = (persons_state_15min[p, s_idx:e_idx] == 1) & (is_occupied_15min[s_idx:e_idx] == 1)
@@ -314,12 +325,46 @@ def generate_event_based_dhw(
                         weights_basin[idx_pos] = 1.5
                 weights_basin /= weights_basin.sum()
 
-                chosen_shower = rng.choice(cand_indices, p=weights_shower)
+                chosen_shower = int(rng.choice(cand_indices, p=weights_shower))
                 chosen_basin = rng.choice(cand_indices, size=2, replace=True, p=weights_basin)
-                dhw_draw_liters[s_idx + chosen_shower] += 50.0
-                dhw_draw_liters[s_idx + chosen_basin[0]] += 15.0
-                dhw_draw_liters[s_idx + chosen_basin[1]] += 10.0
+                day_showers.append(chosen_shower)
+                day_basins.append(chosen_basin)
+                day_cands.append(cand_indices)
 
+            if gap_slots > 0 and occupants > 1:
+                order = sorted(range(occupants), key=lambda p: (day_showers[p], p))
+                placed = []
+                for p in order:
+                    t = day_showers[p]
+                    if all(abs(t - pt) >= gap_slots for pt in placed):
+                        placed.append(t)
+                        continue
+                    ci = day_cands[p]
+                    # 앞 사람 시작 + gap_slots 이상이면서 원래 시각 뒤의 첫 재택 활동 칸(외출/취침을 넘기면 귀가 후 첫 깨어 있는 칸)
+                    after = [int(c) for c in ci if int(c) > t and all(abs(int(c) - pt) >= gap_slots for pt in placed)]
+                    if after:
+                        t_new = after[0]
+                        day_showers[p] = t_new
+                        placed.append(t_new)
+                        dhw_gap_shifted += 1
+                    else:
+                        earliest = [int(c) for c in ci if all(abs(int(c) - pt) >= gap_slots for pt in placed)]
+                        if earliest:
+                            t_new = earliest[0]
+                            day_showers[p] = t_new
+                            placed.append(t_new)
+                            dhw_gap_shifted += 1
+                        else:
+                            placed.append(t)
+                            dhw_gap_unresolved += 1
+
+            for p in range(occupants):
+                dhw_draw_liters[s_idx + day_showers[p]] += 50.0
+                dhw_draw_liters[s_idx + day_basins[p][0]] += 15.0
+                dhw_draw_liters[s_idx + day_basins[p][1]] += 10.0
+
+    if return_stats:
+        return dhw_draw_liters, {"dhw_gap_shifted": dhw_gap_shifted, "dhw_gap_unresolved": dhw_gap_unresolved}
     return dhw_draw_liters
 
 
@@ -404,6 +449,7 @@ def simulate_dhw_tank_reheat(
     D = 0.0
     is_reheating = False
     reheat_starts = 0
+    dhw_short_slots = 0
 
     for i in range(n):
         if occ_arr is not None and not occ_arr[i]:
@@ -424,9 +470,11 @@ def simulate_dhw_tank_reheat(
         tm = tm_arr[i]
         draw_l = dhw_draw_liters[i]
         use_kwh = draw_l * 4.186 * (supply_water_temp - tm) / 3600.0
+        c_tank = tank_volume_liters * 4.186 * (supply_water_temp - tm) / 3600.0
+        if draw_l > 0 and (c_tank - D) < use_kwh:
+            dhw_short_slots += 1
         D += use_kwh + standby_loss_kwh
         occupied_standby_kwh_th += standby_loss_kwh
-        c_tank = tank_volume_liters * 4.186 * (supply_water_temp - tm) / 3600.0
 
         if not is_reheating:
             if D >= hysteresis_fraction * c_tank:
@@ -458,6 +506,7 @@ def simulate_dhw_tank_reheat(
             "unoccupied_standby_kwh_th": float(unoccupied_standby_kwh_th),
             "idle_cap_hits": int(idle_cap_hits),
             "final_deficit_kwh": float(D),
+            "dhw_short_slots": int(dhw_short_slots),
         }
         return p_dhw_elec, q_dhw_th, annual_dhw_elec_kwh, details
     return p_dhw_elec, q_dhw_th, annual_dhw_elec_kwh
