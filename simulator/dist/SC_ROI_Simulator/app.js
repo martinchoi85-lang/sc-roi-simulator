@@ -298,7 +298,7 @@
   function stackedBars(el, cats, series, opt) {
     const box = $(el), W = Math.max(320, box.clientWidth), H = opt.h || 210, L = 46, R = opt.y2 ? 50 : 8, T = opt.y2 ? 18 : 10, B = 24;
     const tot = cats.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
-    const ticks = axisTicks(0, Math.max(...tot, 1e-6) * 1.05, 4), top = ticks[ticks.length - 1], y = v => T + (top - v) / top * (H - T - B);
+    const ticks = axisTicks(0, Math.max(...tot, opt.yMax || 0, 1e-6) * 1.05, 4), top = ticks[ticks.length - 1], y = v => T + (top - v) / top * (H - T - B);
     const cw = (W - L - R) / cats.length, bw = Math.min(46, cw * 0.62);
     let body = yAxis(ticks, y, L, W - R, opt.fmt || f0);
     cats.forEach((c, i) => {
@@ -542,14 +542,14 @@
   // ---------------- 1년 데이터 탭 ----------------
   const EU = [['cook', '조리', COL.s4], ['laundry', '세탁·식세기', COL.s5], ['plugl', '가전·플러그·조명', COL.s7], ['fridge', '냉장고·환기·대기', COL.s6], ['cool', '냉방', COL.s1], ['heat', '난방 (AWHP)', COL.s8], ['dhw', '급탕 (AWHP)', COL.s3]];
   let heatMode = 'after', euMode = 'after';
-  function euHourly(mode) { // 반환 {key: Float64Array}
+  function euHourly(mode, ignoreHems) { // 반환 {key: Float64Array}
     const c = combo.ch, o = {}, aw = mode === 'after' && S.awhp && L1.awhp;
     o.cook = c.cook; o.laundry = c.laundry; o.plugl = c.plug.map((v, h) => v + c.light[h]);
     o.fridge = aw ? c.fridge.map((v, h) => v + c.aw_standby[h]) : c.fridge;
     o.cool = aw ? c.aw_cool : c.cool_base;
     o.heat = aw ? c.aw_heat.map((v, h) => v + c.aw_backup[h]) : new Float64Array(E.H);
     o.dhw = aw ? c.aw_dhw : new Float64Array(E.H);
-    if (mode === 'after' && S.hemsOn && R3 && R3.hemsView) { // HEMS 반영: 부하 이동 후 세탁·급탕, 모든 용도에 계절별 절감률
+    if (!ignoreHems && mode === 'after' && S.hemsOn && R3 && R3.hemsView) { // HEMS 반영: 부하 이동 후 세탁·급탕, 모든 용도에 계절별 절감률
       const V = R3.hemsView, f = V.fH;
       o.laundry = V.laundry; if (aw && V.dhw) o.dhw = V.dhw;
       for (const k of Object.keys(o)) o[k] = Float64Array.from(o[k], (v, h) => v * f[h]);
@@ -643,14 +643,22 @@
     stackedBars('#chEu', MON, ser, { unit: 'kWh', h: 220 });
   }
   function drawDay() {
-    const o = euHourly('after'), d = selDay, box = $('#chDay');
+    const o = euHourly('after'), o0 = euHourly('after', true), d = selDay, off = d * 24, box = $('#chDay');
     $('#dayTitle').textContent = `선택일 상세 · ${dateLabel(d)} · ${combo.occDays[d] ? '재실' : '비재실'}`;
-    const ser = EU.map(([k, n, c]) => ({ name: n, color: c, values: Array.from(o[k].slice(d * 24, d * 24 + 24)) })).filter(s => s.values.some(v => v > 0.001));
+    const ser = EU.map(([k, n, c]) => ({ name: n, color: c, values: Array.from(o[k].slice(off, off + 24)) })).filter(s => s.values.some(v => v > 0.001));
     const pvkw = R3 ? R3.kpi.pvKw : 0;
+    const pvVals = pvkw ? Array.from(META.pv1kw_kwh.slice(off, off + 24), v => v * pvkw) : null;
+    const dayMax = chs => { let mx = 0; for (let h = 0; h < 24; h++) { let s = 0; for (const [k] of EU) s += chs[k][off + h]; if (s > mx) mx = s; } return mx; };
+    const P0 = params(), P_on = Object.assign({}, P0, { hems: Object.assign({}, P0.hems, { on: true }) });
+    const sh = E.hemsShift(L1, META.pv1kw_kwh, P_on);
+    const oSh = sh.on ? Object.assign({}, o0, { laundry: sh.lauS, dhw: (S.awhp && L1.awhp && sh.dhwS) ? sh.dhwS : o0.dhw }) : o0;
+    const yMax = Math.max(dayMax(o0), dayMax(oSh), pvVals ? Math.max(...pvVals) : 0);
     const TT = TARIFF[S.tariff], touOn = TT && TT.type === 'tou' && !OFFG();
-    const y2 = touOn ? { values: Array.from(E.touPriceArray(TT.tou, region().hemi).price.slice(d * 24, d * 24 + 24)), color: COL.s8, name: 'TOU 단가', unit: `${CUR_LABEL[TT.currency || 'KRW']}/kWh`, fmt: v => (TT.currency || 'KRW') === 'KRW' ? f1(v) : v.toFixed(3) } : null;
+    const y2 = touOn ? { values: Array.from(E.touPriceArray(TT.tou, region().hemi).price.slice(off, off + 24)), color: COL.s8, name: 'TOU 단가', unit: `${CUR_LABEL[TT.currency || 'KRW']}/kWh`, fmt: v => (TT.currency || 'KRW') === 'KRW' ? f1(v) : v.toFixed(3) } : null;
     legend('#legDay', ser.map(s => [s.name, s.color]).concat(pvkw ? [['PV 발전', COL.ink, true]] : []).concat(y2 ? [[`TOU 단가 (오른쪽 축, 세전 ${y2.unit})`, COL.s8, true]] : []));
-    stackedBars('#chDay', Array.from({ length: 24 }, (_, i) => String(i)), ser, { unit: 'kWh', h: 210, vfmt: v => v.toFixed(2), fmt: v => v.toFixed(1), y2, line: pvkw ? { color: COL.ink, values: META.pv1kw_kwh.slice(d * 24, d * 24 + 24).map(v => v * pvkw) } : null });
+    stackedBars('#chDay', Array.from({ length: 24 }, (_, i) => String(i)), ser, { unit: 'kWh', h: 210, vfmt: v => v.toFixed(2), fmt: v => v.toFixed(1), y2, yMax, line: pvVals ? { color: COL.ink, values: pvVals } : null });
+    let yn = $('#dayYNote');
+    if (!yn) { yn = document.createElement('div'); yn.id = 'dayYNote'; yn.className = 'hint'; yn.textContent = 'y축은 HEMS 적용 전·후 중 큰 값 기준으로 고정됩니다.'; box.after(yn); }
     // 사람
     const pb = $('#chPpl'), W = Math.max(300, pb.clientWidth), L = 46, rowH = 22, n = combo.persons.length, Hh = n * rowH + 26;
     const SC = [['외출', COL.s4], ['재택', COL.s1], ['수면', '#3b4a63']], x = h => L + h * (W - L - 6) / 24;

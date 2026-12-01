@@ -1,13 +1,20 @@
-# active_state — PC 간 작업 상태 (마지막 갱신: 2026-11-30, 메인 PC)
+# active_state — PC 간 작업 상태 (마지막 갱신: 2026-12-01, mini PC)
 
 이 저장소는 메인 PC(martin85pc, `D:\Projects\smart-cottage-roi-simulator`)와 mini PC(desktop-3kg17jf, `C:\Users\MartinChoi\Documents\WorkSpace\sc_roi`)에서 번갈아 작업한다.
 **다른 PC에서 작업을 시작하기 전에 이 파일부터 읽는다.** 먼저 `git fetch` 후 `git log --oneline origin/simulator..simulator`가 비어 있는지 확인하고 `git pull --ff-only origin simulator`.
 
-## 현재 브랜치 상태 (2026-11-30)
-- `origin/simulator` = `origin/main`: … → dfcd1af (수정 5) → db0096f (데이터 v3 노트) → 25e8e12 (수정 6·6-1) → 5175f70 (수정 6-2, mini PC) → (이 커밋: 수정 7 거주 인원 1~4인 · PV/ESS 최대 99 · 4지역 사전계산, 메인 PC).
+## 현재 브랜치 상태 (2026-12-01)
+- `origin/simulator` = `origin/main`: … → dfcd1af (수정 5) → db0096f (데이터 v3 노트) → 25e8e12 (수정 6·6-1) → 5175f70 (수정 6-2, mini PC) → ba0c781 (수정 7, 메인 PC) → (이 커밋: 수정 7-1 선택일 차트 y축 고정, mini PC).
 - push는 사용자가 함: `git push origin simulator` + `git push origin simulator:main`.
 - mini PC의 버린 노트 커밋 edf0156은 로컬 브랜치 `backup/mini-edf0156-20261120`에만 보관(push 안 함).
 - mini PC는 다음 작업 전에 `git pull --ff-only origin simulator` 필요.
+
+## 수정 7-1 요약 (선택일 차트 y축 고정, 2026-12-01)
+- **화면 (`simulator/web/app.js` + `dist/.../app.js`, 엔진·데이터 불변)**:
+  - `stackedBars`에 `opt.yMax` 지원 추가.
+  - `euHourly(mode, ignoreHems)`에서 `ignoreHems`가 참이면 HEMS 이동·절감률 블록을 건너뛰도록 분기.
+  - `drawDay()`에서 선택일 24시간의 HEMS 미적용 막대 합계, HEMS 적용(12개월 부하 이동 채널 `lauS`/`dhwS`, 피드백 절감 % 미적용) 막대 합계, PV 발전 선 값 중 최댓값을 `yMax`로 고정해 HEMS 끔/켬 시 y축이 흔들리지 않고 PV 선이 잘리지 않도록 수정. 차트 아래 안내 문구(`#dayYNote`) 추가.
+- **검증 (`simulator/docs/수정7-1_검증.md`)**: `run_js.js` 33시나리오 기준 출력 대비 최대 절대 차이 `0`. Headless Chrome에서 멜버른 `VDO 3구간 TOU`·FIT 및 한국 `주택용 저압 누진제` 365일 전체(HEMS 끔 / 켬 0% / 켬 10%) `#chDay` y축 눈금 불일치 `0건`, PV 선 축 이탈 `0건` PASS.
 
 ## 수정 7 요약 (거주 인원 4인 + PV·ESS 최대 99, 2026-11-30)
 - **엔진·사전계산 (`USE_V7 = True`)**:
