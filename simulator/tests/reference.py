@@ -38,6 +38,8 @@ def tou_arrays(tou):
     return sidx, per, price
 
 MD = [31,28,31,30,31,30,31,31,30,31,30,31]
+SMP_MONTHLY_KR = [103.54, 108.52, 110.03, 118.94, 121.36, 114.11, 133.79, 148.39, 119.02, 110.05, 118.78, 118.78]
+SMP_ANNUAL_AVG_KR = 118.78
 def bill(imp, exp, P, T, K, st):
     tot = 0.0; inc = 0.0; fx = P.get('fx', 1.0); net = P['exportMode'] == 'net'; price = None
     mi = np.bincount(MONTH-1, imp, 12); me = np.bincount(MONTH-1, exp, 12)
@@ -86,7 +88,18 @@ def bill(imp, exp, P, T, K, st):
             sub = tou.get('baseFee', 0) + tou.get('dailyFee', 0) * MD[m] + en + kw * add
             tot += math.floor((sub + round(sub*0.1) + math.floor(sub*0.027/10)*10)/10)*10 if tou.get('krTax') else sub * fx
     if P['exportMode'] == 'fit': inc = exp.sum() * P['fitPrice'] * fx
+    elif P['exportMode'] == 'sunlight':
+        smp = P.get('smpMonthly') or SMP_MONTHLY_KR; ratio = P.get('sunlightRatio', 1.0)
+        inc = float(sum(me[m] * smp[m] * ratio * fx for m in range(12)))
     elif P['exportMode'] == 'tou': inc = (exp * price).sum() * P['touExportRatio'] * fx
+    elif net and P.get('netAnnualSettle') == 'cash':
+        if T['type'] == 'tou':
+            rem = sum(st.pop(f'p{k}', 0.0) for k in range(nP))
+        else:
+            rem = st.pop('c', 0.0)
+        if rem > 0:
+            cash_price = P.get('netCashPrice', SMP_ANNUAL_AVG_KR)
+            inc += rem * cash_price * fx
     return tot, inc
 
 ESS_FC_SEED, ESS_DP_LEVELS, ESS_DP_HORIZON = 42, 40, 48
@@ -117,6 +130,9 @@ def export_val_arr(P, price):
     em = P['exportMode']
     if em == 'net': return price.copy()
     if em == 'fit': return np.full(8760, P['fitPrice'], dtype=np.float64)
+    if em == 'sunlight':
+        smp = P.get('smpMonthly') or SMP_MONTHLY_KR; ratio = P.get('sunlightRatio', 1.0)
+        return np.array([smp[m - 1] * ratio for m in MONTH], dtype=np.float64)
     if em == 'tou': return price * P['touExportRatio']
     return np.zeros(8760, dtype=np.float64)
 
@@ -181,10 +197,22 @@ def plan_day(d, fc_load, fc_pv, price, exp_val, gc, pre):
 # HEMS 부하 이동(TOU): 같은 날 안에서 세탁·식세기(7~22시, 시간당 2.0kWh 이하)와 AWHP 급탕(하루 상한, 압축기 3.91kW 이하)을
 # 계통 수전분이 있는 가장 비싼 시간에서 가장 싼 시간(PV 잉여가 있으면 매전 가치)으로 옮긴다.
 LCAP, COMP, LWIN = 2.0, 3.91, (7, 22)
+def kr_prog_shift_price(eA, pv, T):
+    kr = T['kr']; base_imp_m = np.bincount(MONTH - 1, np.maximum(0.0, eA - pv), 12)
+    marg = np.zeros(12, dtype=np.float64)
+    for m in range(1, 13):
+        summer = m in (7, 8); winter = m in (12, 1, 2)
+        t1 = 300 if summer else 200; t2 = 450 if summer else 400
+        e = kr['energySummer'] if summer else kr['energyStd']; k = base_imp_m[m - 1]
+        rate = kr['superRate'] if ((summer or winter) and k > kr['superKwh']) else (e[2] if k > t2 else (e[1] if k > t1 else e[0]))
+        marg[m - 1] = (rate + kr['climate'] + kr['fuel']) * (1.0 + kr['vat'] + kr['fund'])
+    return marg[MONTH - 1]
+
 def hems_shift(eA, ch, awhp, pv, price, P):
     base = eA.copy(); lau = ch['laundry'].copy(); dhw = ch['aw_dhw'].copy() if awhp else None; comp = ch['aw_heat'] if awhp else None
     em = P['exportMode']
-    def ev(h): return price[h] if em == 'net' else P['fitPrice'] if em == 'fit' else price[h]*P['touExportRatio'] if em == 'tou' else 0.0
+    smp = P.get('smpMonthly') or SMP_MONTHLY_KR; ratio = P.get('sunlightRatio', 1.0)
+    def ev(h): return price[h] if em == 'net' else P['fitPrice'] if em == 'fit' else smp[MONTH[h]-1]*ratio if em == 'sunlight' else price[h]*P['touExportRatio'] if em == 'tou' else 0.0
     tot = [np.zeros(12), np.zeros(12)]
     for d in range(365):
         o = d*24
@@ -226,8 +254,12 @@ def run(region, c, D):
     pv1=np.array(meta['pv1kw_kwh']); kw=P['pvN']*P['pvModW']/1000; ek=P['essN']*P['essModKwh']
     price=None
     OFF=bool(P.get('offGrid'))
-    shiftTot=[0.0,0.0]; shiftOn = hm['on'] and hm.get('shift') and T['type']=='tou' and not OFF
-    if shiftOn: eS,shiftM = hems_shift(eA, ch, c['awhp'], pv1*kw, tou_arrays(T['tou'])[2], P)
+    shiftTot=[0.0,0.0]
+    is_kr_prog_sunlight = (T['type'] == 'kr_prog' and P['exportMode'] == 'sunlight')
+    shiftOn = hm['on'] and hm.get('shift') and not OFF and (T['type']=='tou' or is_kr_prog_sunlight)
+    if shiftOn:
+        shift_pr = tou_arrays(T['tou'])[2] if T['type']=='tou' else kr_prog_shift_price(eA, pv1*kw, T)
+        eS,shiftM = hems_shift(eA, ch, c['awhp'], pv1*kw, shift_pr, P)
     load_=eA*(1-red[sea])
     if OFF: P['exportMode']='none'; P['essMode']='self'; P['gridCharge']=False
     if T['type']=='tou':

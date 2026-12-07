@@ -1,5 +1,7 @@
 /* 기본값·프리셋. 모든 금액은 원(KRW). status: V=공식 확인(VERIFIED), U=미검증(UNVERIFIED), P=임시값(PLACEHOLDER), A=가정(ASSUMPTION), I=입력 */
 window.SCDEF = {
+  SMP_MONTHLY_KR: [103.54, 108.52, 110.03, 118.94, 121.36, 114.11, 133.79, 148.39, 119.02, 110.05, 118.78, 118.78],
+  SMP_ANNUAL_AVG_KR: 118.78,
   regions: [
     { id: 'kr_central', label: '한국 중부 · 춘천', country: 'KR', hemi: 'N' },
     { id: 'kr_south', label: '한국 남부 · 광주', country: 'KR', hemi: 'N' },
@@ -13,7 +15,7 @@ window.SCDEF = {
     house: 'MONO Core 72', occ: 3, rate: 1.0, region: 'kr_central', awhp: true,
     pvN: 8, essN: 0, pvDeg: 0.5, essDeg: 3.0, pvRepl: 80, essRepl: 70, awhpLife: 15, invLife: 12,
     hemsOn: false, hemsWinter: 0, hemsSummer: 0, hemsMid: 0, hemsInclude: true, hemsShift: true, hemsDhwCap: 1.5, chartYear: 1,
-    tariff: 'kr_prog', exportMode: 'net', offGrid: 'grid', fitPrice: 100, touExportPct: 100, essMode: 'self', essForecast: 'noisy', essFcSigma: 20, gridCharge: false,
+    tariff: 'kr_prog', exportMode: 'net', offGrid: 'grid', fitPrice: 100, touExportPct: 100, sunlightRatio: 1.0, netAnnualSettle: 'rollover', netCashPrice: 118.78, essMode: 'self', essForecast: 'noisy', essFcSigma: 20, gridCharge: false,
     escE: 3, escG: 2, gasPrice: 218.66, gasUnit: 'kwh', omPct: 0.5, years: 20,
   },
   fixed: { pvModW: 400, essModKwh: 5 },
@@ -83,7 +85,7 @@ window.SCDEF = {
   tariffs: {
     kr_prog: { label: '주택용 저압 누진제 (한전)', country: 'KR', type: 'kr_prog', currency: 'KRW',
       kr: { baseStd: [910, 1600, 7300], baseSummer: [910, 1600, 7300], energyStd: [120, 214.6, 307.3], energySummer: [120, 214.6, 307.3], superKwh: 1000, superRate: 736.2, climate: 9, fuel: 5, vat: 0.1, fund: 0.027 } },
-    kr_tou: { label: '주택용 계시별 (가정값, 편집 가능)', country: 'KR', type: 'tou', currency: 'KRW',
+    kr_tou: { label: '주택용 TOU (가정값, 편집 가능)', country: 'KR', type: 'tou', currency: 'KRW',
       tou: { baseFee: 910, addPerKwh: 14, krTax: true, weekendOffpeak: false,
         // [간절기, 하절기, 동절기] × [경부하, 중간부하, 최대부하]
         rates: [[120, 170, 170], [120, 170, 276], [120, 170, 204]],

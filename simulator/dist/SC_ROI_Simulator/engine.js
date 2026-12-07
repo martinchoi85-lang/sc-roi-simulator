@@ -8,6 +8,8 @@
   const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const MONTH = new Uint8Array(H), DOW = new Uint8Array(H), HOD = new Uint8Array(H);
   (function () { let h = 0; for (let m = 0; m < 12; m++) for (let d = 0; d < MDAYS[m]; d++) for (let k = 0; k < 24; k++) { MONTH[h] = m + 1; HOD[h] = k; h++; } for (let i = 0; i < H; i++) DOW[i] = (Math.floor(i / 24) + 4) % 7; })(); // 2026-01-01 = 목(4), 0=일
+  const SMP_MONTHLY_KR = [103.54, 108.52, 110.03, 118.94, 121.36, 114.11, 133.79, 148.39, 119.02, 110.05, 118.78, 118.78];
+  const SMP_ANNUAL_AVG_KR = 118.78;
 
   // ---------- 데이터팩 ----------
   function b64ToBytes(b64) {
@@ -120,7 +122,8 @@
     return fc;
   }
   function exportValueFn(P, pr) {
-    return h => P.exportMode === 'net' ? pr[h] : P.exportMode === 'fit' ? P.fitPrice : P.exportMode === 'tou' ? pr[h] * P.touExportRatio : 0;
+    const smp = P.smpMonthly || SMP_MONTHLY_KR, ratio = P.sunlightRatio != null ? P.sunlightRatio : 1.0;
+    return h => P.exportMode === 'net' ? pr[h] : P.exportMode === 'fit' ? P.fitPrice : P.exportMode === 'sunlight' ? smp[MONTH[h] - 1] * ratio : P.exportMode === 'tou' ? pr[h] * P.touExportRatio : 0;
   }
   function r9(x) { return Math.floor(x * 1e9 + 0.5) / 1e9; }
   function interpV(V, s, cap, L, ds) {
@@ -435,7 +438,7 @@
     state[key] = cred - imp; return 0;
   }
   function annualElecBill(imp, exp, P, state) {
-    const res = { bill: 0, exportIncome: 0, monthBill: new Float64Array(12), monthExpInc: new Float64Array(12), billedKwh: 0 };
+    const res = { bill: 0, exportIncome: 0, monthBill: new Float64Array(12), monthExpInc: new Float64Array(12), monthNetElec: new Float64Array(12), billedKwh: 0 };
     const T = P.tariff, fx = P.fx || 1, net = P.exportMode === 'net';
     const mi = sumMonthly(imp), me = sumMonthly(exp);
     if (T.type === 'kr_prog') {
@@ -487,7 +490,25 @@
       }
     }
     if (P.exportMode === 'fit') { res.exportIncome = sum(exp) * P.fitPrice * fx; const me2 = sumMonthly(exp); for (let m = 0; m < 12; m++) res.monthExpInc[m] = me2[m] * P.fitPrice * fx; }
+    else if (P.exportMode === 'sunlight') {
+      const smp = P.smpMonthly || SMP_MONTHLY_KR, ratio = P.sunlightRatio != null ? P.sunlightRatio : 1.0;
+      for (let m = 0; m < 12; m++) { const v = me[m] * smp[m] * ratio * fx; res.monthExpInc[m] = v; res.exportIncome += v; }
+    }
     else if (P.exportMode === 'tou' && P.touArr) { const pr = P.touArr.price; for (let h = 0; h < H; h++) { const v = exp[h] * pr[h] * P.touExportRatio * fx; res.exportIncome += v; res.monthExpInc[MONTH[h] - 1] += v; } }
+    else if (net && P.netAnnualSettle === 'cash') {
+      let rem = 0;
+      if (T.type === 'tou') {
+        const nP = touNP(T.tou);
+        for (let k = 0; k < nP; k++) { rem += state['carryP' + k] || 0; state['carryP' + k] = 0; }
+      } else {
+        rem = state.carry || 0; state.carry = 0;
+      }
+      if (rem > 0) {
+        const cashInc = rem * (P.netCashPrice != null ? P.netCashPrice : SMP_ANNUAL_AVG_KR) * fx;
+        res.exportIncome += cashInc; res.monthExpInc[11] += cashInc; res.yearEndCarrySettled = rem;
+      }
+    }
+    for (let m = 0; m < 12; m++) res.monthNetElec[m] = res.monthBill[m] - res.monthExpInc[m];
     return res;
   }
 
@@ -503,11 +524,26 @@
   // 옮길 수 있는 양 = 그 시간 부하 중 PV로 못 채우고 계통에서 받는 몫. 받는 시간의 비용 = PV 잉여가 있으면 매전 가치(월 상계는 그 시간 단가), 없으면 수전 단가.
   // 가장 비싼 시간부터, 가장 싼 시간으로(같으면 이른 시간). 세탁·식세기는 7~22시 시작(23시 전 종료)·시간당 2.0kWh 이하, 급탕은 하루 이동 상한·AWHP 압축기 3.91kW 이하.
   const SHIFT_LCAP = 2.0, SHIFT_COMP = 3.91, SHIFT_LWIN = [7, 22];
+  function krProgShiftPrice(L1, pv1, P) {
+    const pvKw = P.pvN * P.pvModW / 1000, baseImpM = new Float64Array(12);
+    for (let h = 0; h < H; h++) { const d = L1.after.elec[h] - pv1[h] * pvKw; if (d > 0) baseImpM[MONTH[h] - 1] += d; }
+    const kr = P.tariff.kr, marg = new Float64Array(12), pr = new Float64Array(H);
+    for (let m = 1; m <= 12; m++) {
+      const summer = (m === 7 || m === 8), winter = (m === 12 || m === 1 || m === 2);
+      const t1 = summer ? 300 : 200, t2 = summer ? 450 : 400;
+      const e = summer ? kr.energySummer : kr.energyStd, k = baseImpM[m - 1];
+      const rate = ((summer || winter) && k > kr.superKwh) ? kr.superRate : (k > t2 ? e[2] : (k > t1 ? e[1] : e[0]));
+      marg[m - 1] = (rate + kr.climate + kr.fuel) * (1 + kr.vat + kr.fund);
+    }
+    for (let h = 0; h < H; h++) pr[h] = marg[MONTH[h] - 1];
+    return pr;
+  }
   function hemsShift(L1, pv1, P) {
     const base = Float64Array.from(L1.after.elec), res = { load: base, on: false, laundry: 0, dhw: 0, lauM: new Float64Array(12), dhwM: new Float64Array(12), months: [] };
-    if (!P.hems || !P.hems.on || !P.hems.shift || !P.touArr || P.offGrid || !L1.shift) return res;
+    const isKrProgSunlight = (!P.touArr && P.tariff && P.tariff.type === 'kr_prog' && P.exportMode === 'sunlight');
+    if (!P.hems || !P.hems.on || !P.hems.shift || P.offGrid || !L1.shift || (!P.touArr && !isKrProgSunlight)) return res;
     res.on = true;
-    const pr = P.touArr.price, pvKw = P.pvN * P.pvModW / 1000;
+    const pr = P.touArr ? P.touArr.price : krProgShiftPrice(L1, pv1, P), pvKw = P.pvN * P.pvModW / 1000;
     const expVal = exportValueFn(P, pr);
     const lau = Float64Array.from(L1.shift.laundry), dhw = L1.shift.dhw ? Float64Array.from(L1.shift.dhw) : null, comp = L1.shift.comp;
     const dhwCap = Math.max(0, P.hems.dhwCap || 0);
@@ -645,18 +681,21 @@
       cumB += benefit; cumC += capT;
       const net = cumB - cumC; if (payback === null && net >= 0 && y >= 1) payback = y;
       const pvGen = sum(pvArr), imp = sum(d.imp), exp = sum(expA), curt = sum(curtA);
+      const monPv = sumMonthly(pvArr), monImp = sumMonthly(d.imp), monExp = sumMonthly(expA), monCurt = sumMonthly(curtA);
       out.years.push({ y, cap, capT, cumC, before, after, benefit, cumB, net, ev,
         energy: { use: useAfter, pv: pvGen, imp, exp, curt, selfUse: d.selfUse, chg: d.chg, dis: d.dis, pvHealth: pvH, soh },
         monthBillAfter: billA.monthBill.map(v => v * escE), carry: stA.carry,
-        mon: { pv: sumMonthly(pvArr), imp: sumMonthly(d.imp), exp: sumMonthly(expA), curt: sumMonthly(curtA), // N년 차 월별 차트용 (금액은 원, 인상률 반영)
+        mon: { pv: monPv, imp: monImp, exp: monExp, curt: monCurt, // N년 차 월별 차트용 (금액은 원, 인상률 반영)
           billB: billB1.monthBill.map(v => v * escE), billA: billA.monthBill.map(v => v * escE), expInc: billA.monthExpInc.map(v => v * expEsc),
+          netElec: billA.monthBill.map((v, m) => v * escE - billA.monthExpInc[m] * expEsc),
+          selfCons: monPv.map((p, m) => p > 0 ? (p - monExp[m] - monCurt[m]) / p : 0),
           gasB: monGasB.map(v => v * P.gasPrice * escG), gasA: monGasA.map(v => v * P.gasPrice * escG) } });
       if (y === 1) {
         let impDays = 0; for (let dd = 0; dd < 365; dd++) { let s = 0; for (let k = 0; k < 24; k++) s += d.imp[dd * 24 + k]; if (s > ZERO_KWH) impDays++; }
         out.y1 = { monthUse: sumMonthly(loadA), monthPv: sumMonthly(pvArr), monthImp: sumMonthly(d.imp), monthExp: sumMonthly(expA), monthCurt: sumMonthly(curtA),
           hourImp: d.imp, hourExp: expA, hourCurt: curtA, hourLoad: loadA, impDays,
           billVar: billA.bill - fixedBill - billA.exportIncome, fixedBill, capOverKwh: billA.capOverKwh || 0,
-          monthBillBefore: billB1.monthBill, monthBillAfter: billA.monthBill,
+          monthBillBefore: billB1.monthBill, monthBillAfter: billA.monthBill, monthExpInc: billA.monthExpInc, monthNetElec: billA.monthNetElec,
           monthGasBefore: sumMonthly(L1.before.gas), monthGasAfter: sumMonthly(L1.after.gas) };
       }
       pvAge++; essAge++; invAge++; awAge++;
@@ -751,6 +790,6 @@
     return yearCost(loadA, pv0, ess1, opt, P);
   }
 
-  const api = { H, MONTH, DOW, HOD, MDAYS, ESS_FC_SEED, ESS_DP_LEVELS, ESS_DP_HORIZON, MEMO_STATS, resetMemo, decodeCombo, level1, level2, simulate, hemsShift, minEssForZero, smartPerfectCost, touNP, krMonthBill, touPriceArray, dispatchYear, planDay, touOpt, seasonOf, sum, sumMonthly };
+  const api = { H, MONTH, DOW, HOD, MDAYS, SMP_MONTHLY_KR, SMP_ANNUAL_AVG_KR, ESS_FC_SEED, ESS_DP_LEVELS, ESS_DP_HORIZON, MEMO_STATS, resetMemo, decodeCombo, level1, level2, simulate, hemsShift, minEssForZero, smartPerfectCost, touNP, krMonthBill, touPriceArray, dispatchYear, planDay, touOpt, seasonOf, sum, sumMonthly };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SCEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

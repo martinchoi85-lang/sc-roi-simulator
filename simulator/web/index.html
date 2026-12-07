@@ -56,7 +56,7 @@
       <div data-sea="sum">하절기 6~8월<input type="text" data-k="hemsSummer" inputmode="decimal"><b>%</b></div>
       <div>간절기<input type="text" data-k="hemsMid" inputmode="decimal"><b>%</b></div>
       <label class="chk"><input type="checkbox" data-k="hemsInclude"> HEMS 비용을 CAPEX에 포함</label>
-      <div class="shiftrow"><label><input type="checkbox" data-k="hemsShift"> TOU 요금제일 때 부하 이동 (세탁·식세기, AWHP 급탕)</label>
+      <div class="shiftrow"><label><input type="checkbox" data-k="hemsShift"> 부하 이동 (TOU · 한국 누진 햇빛소득: 세탁·식세기, AWHP 급탕)</label>
         <span>급탕 이동 상한<input type="text" data-k="hemsDhwCap" inputmode="decimal"><b>kWh/일</b><span class="ii" data-tipref="dhw">!</span></span></div>
       <div class="shiftrow hint" id="shiftNote"></div>
     </div>
@@ -74,6 +74,10 @@
     <div class="row"><label>계통 연결</label><div class="seg" data-k="offGrid"></div></div>
     <div class="row" id="offRow"><label></label><div class="hint">계통 미연결 가정: 전기요금·매전 없음, 남는 PV는 버림, ESS는 자가소비 우선. 계통에서 받던 전기는 '공급 부족(정전)'으로 셈</div></div>
     <div class="row" id="expRow"><label>매전 방식</label><div class="seg" data-k="exportMode"></div></div>
+    <div class="row" id="sunlightRow"><label>정산 단가 비율</label><div class="slider" data-k="sunlightRatio" data-min="0.5" data-max="1.5" data-step="0.05" data-unit="× SMP"></div></div>
+    <div class="row" id="sunlightNoteRow"><label></label><div class="hint warn-txt">제도 미확정(2026.12 기준 시행규칙 공포 전, 단가·시점·선택 여부 미정). 2026 KPX 육지 월평균 SMP 정산 가정.</div></div>
+    <div class="row" id="netSettleRow"><label>1주년 잔여 이월</label><div class="seg" data-k="netAnnualSettle"></div></div>
+    <div class="row" id="netCashRow"><label>1주년 정산 단가</label><div class="inl"><input type="text" data-k="netCashPrice" inputmode="decimal"> <span>원/kWh</span> <span class="hint">2026 KPX 육지 연평균 SMP</span></div></div>
     <div class="row" id="fitRow"><label>FIT 단가</label><div class="inl"><input type="text" data-k="fitPrice" inputmode="decimal"> <span id="fitUnit">원/kWh</span> <span class="hint">고정, 인상률 미적용</span></div></div>
     <div class="row" id="noneRow"><label></label><div class="hint">역송 불가: ESS를 채우고 남은 PV는 버림(상계·매전 수익 없음)</div></div>
     <div class="row" id="touExpRow"><label>TOU 매전 단가</label><div class="inl">해당 시간대 수전 단가의 <input type="text" data-k="touExportPct" inputmode="decimal"> %</div></div>
@@ -96,6 +100,10 @@
   <div class="kpis" id="kpis"></div>
   <div class="badges" id="badges"></div>
   <div class="card" id="essSmartCard" style="display:none"></div>
+  <div class="grid2 krreg" id="krRegimeWrap" style="display:none">
+    <div class="card" id="hemsRegimeCard"></div>
+    <div class="card" id="impactCard"></div>
+  </div>
   <div class="grid2">
     <div class="card">
       <div class="ct">누적 순이익 <span class="sub">(누적 이득 − 누적 CAPEX)</span></div>
@@ -141,7 +149,7 @@
     <div class="ct">HEMS 적용 <span class="sub">시뮬레이터 탭 ② 설비 구성의 HEMS·③ 요금제와 같은 값입니다(어느 쪽에서 바꿔도 함께 바뀜). 켜고 끄며 '도입안 전력'·'HEMS 변화' 히트맵, 월별 용도별 사용량, 선택일 상세의 변화를 보세요.</span></div>
     <div class="hemsdrow">
       <label><input type="checkbox" data-k="hemsOn"> <b>HEMS 적용</b></label>
-      <label><input type="checkbox" data-k="hemsShift"> TOU 부하 이동 (세탁·식세기, AWHP 급탕)</label>
+      <label><input type="checkbox" data-k="hemsShift"> 부하 이동 (TOU · 햇빛소득: 세탁·식세기, AWHP 급탕)</label>
       <span>급탕 이동 상한 <input type="text" data-k="hemsDhwCap" inputmode="decimal"> kWh/일<span class="ii" data-tipref="dhw">!</span></span>
       <span>에너지 사용 피드백 절감 (가정) 동절기 <input type="text" data-k="hemsWinter" inputmode="decimal"> · 하절기 <input type="text" data-k="hemsSummer" inputmode="decimal"> · 간절기 <input type="text" data-k="hemsMid" inputmode="decimal"> %</span>
       <span>요금제 <select id="tariffSel2"></select></span>

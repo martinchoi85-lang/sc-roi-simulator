@@ -62,7 +62,7 @@
    }
   },
   "kr_tou": {
-   "label": "주택용 계시별 (가정값, 편집 가능)",
+   "label": "주택용 TOU (가정값, 편집 가능)",
    "country": "KR",
    "type": "tou",
    "currency": "KRW",

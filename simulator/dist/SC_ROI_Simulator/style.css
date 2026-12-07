@@ -188,3 +188,12 @@ table#tbl{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100
 .subref .src{font-size:10px;color:var(--muted);margin-top:1px}
 .zb .zbseg{margin-top:6px;display:flex;width:fit-content}.zb .zbseg button{font-size:10.5px;padding:2px 8px}
 #essModeRow .seg button,#essFcRow .seg button{flex:1 1 0;font-size:11px;padding:5px 4px;white-space:normal;line-height:1.2}
+#expRow .seg button{font-size:11px;padding:5px 2px}
+.grid2.krreg{grid-template-columns:1fr 1fr}
+.warn-txt{color:#8a5a00;line-height:1.45}
+.kr-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0 6px}
+.kr-tbl th,.kr-tbl td{border:1px solid var(--line);padding:6px 8px;text-align:right}
+.kr-tbl th{background:#fafbfc;color:var(--sub);font-weight:600;text-align:center}
+.kr-tbl td:first-child{text-align:left;color:var(--sub)}
+.kr-tbl .pos{color:var(--good);font-weight:700}
+.kr-tbl .neg{color:var(--bad);font-weight:700}

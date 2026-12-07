@@ -1,13 +1,30 @@
-# active_state — PC 간 작업 상태 (마지막 갱신: 2026-12-01, mini PC)
+# active_state — PC 간 작업 상태 (마지막 갱신: 2026-12-07, mini PC)
 
 이 저장소는 메인 PC(martin85pc, `D:\Projects\smart-cottage-roi-simulator`)와 mini PC(desktop-3kg17jf, `C:\Users\MartinChoi\Documents\WorkSpace\sc_roi`)에서 번갈아 작업한다.
 **다른 PC에서 작업을 시작하기 전에 이 파일부터 읽는다.** 먼저 `git fetch` 후 `git log --oneline origin/simulator..simulator`가 비어 있는지 확인하고 `git pull --ff-only origin simulator`.
 
-## 현재 브랜치 상태 (2026-12-01)
-- `origin/simulator` = `origin/main`: … → dfcd1af (수정 5) → db0096f (데이터 v3 노트) → 25e8e12 (수정 6·6-1) → 5175f70 (수정 6-2, mini PC) → ba0c781 (수정 7, 메인 PC) → (이 커밋: 수정 7-1 선택일 차트 y축 고정, mini PC).
+## 현재 브랜치 상태 (2026-12-07)
+- `origin/simulator` = `origin/main` (1db9e4f) → (이 커밋: 수정 8 개인별 햇빛소득 제도 추가 · HEMS 가치 역전 · 가구 영향액 · 월별 차트, mini PC, **미push**).
 - push는 사용자가 함: `git push origin simulator` + `git push origin simulator:main`.
 - mini PC의 버린 노트 커밋 edf0156은 로컬 브랜치 `backup/mini-edf0156-20261120`에만 보관(push 안 함).
-- mini PC는 다음 작업 전에 `git pull --ff-only origin simulator` 필요.
+
+## 수정 8 요약 (개인별 햇빛소득 제도 추가 · HEMS 가치 역전 비교 · 가구 영향액 · 월별 차트, 2026-12-07)
+- **상수·엔진 (`simulator/web/defaults.js`, `engine.js`, `simulator/tests/reference.py` 동기화)**:
+  - 2026 KPX 육지 월평균 SMP(`SMP_MONTHLY_KR`: 1~10월 실적 `103.54~148.39`, 11~12월 평균 `118.78`), 연평균 `118.78원/kWh` 추가.
+  - 한국 전용 `exportMode: 'sunlight'`('햇빛소득(미확정)'): 상계·이월 없이 월 수전량 전부에 누진 요금 부과, 월 송전량 전부를 `SMP_m × sunlightRatio`로 현금 정산(20년 `escE` 연동, 비-상계라 ESS 자가소비 운전).
+  - 현행 상계(`exportMode: 'net'`) 1주년 잔여 이월 처리 옵션(`netAnnualSettle`: `'rollover'` 기본 / `'cash'`, 기본 단가 `118.78원/kWh`, `escE` 연동) 추가.
+  - 한국 누진(`kr_prog`) + `sunlight` 전용 HEMS 부하 이동 엄격 허용(누진 + `net`/`fit`/`none` 및 해외 비TOU 미작동 유지): 월별 기본 수전량 기준 누진 한계단가(세금 포함) > `SMP_m × ratio`일 때 PV 잉여 시간대로 세탁·식세기·급탕 이동, 월별 실비용 감소 시에만 채택.
+  - 한국 누진 요금식(기금 2.7%, 슈퍼유저 736.2원, 최저요금 미적용, `pyRound`)은 기존 그대로 유지.
+- **UI·차트·용어 (`simulator/web/index.html`, `style.css`, `app.js`, `tests/defaults.json`, `dist/`)**:
+  - 한국 지역 선택 시 `햇빛소득(미확정)` 매전 버튼 + `sunlightRatio` 슬라이더(0.5~1.5, step 0.05) + 미확정 안내 문구, `net` 선택 시 `1주년 잔여 이월` 토글(`이월 유지` / `1주년 현금 정산`) 및 정산 단가 입력칸 추가.
+  - 한국 + 계통 연결 시 **HEMS 도입 효과(현행 상계 vs 햇빛소득)** 카드와 **제도 전환 가구 영향액** 카드 나란히 표시(고정 미확정·자체 실측 전 가정 주석 포함).
+  - `#chBill` 음수 클램핑 제거 및 `sunlight` 모드에서 월별 수전 요금(전기+가스)·송전 정산금(−)·순비용(선)·월별 자가소비율(%, 보조축 점선) 표시.
+  - 용어 통일: `계시별` → `TOU` (`simulator/web/` 내 `계시별`·`사내`·`상사` 0건). '가정·출처' 탭에 햇빛소득 제도 요약·추진 경과·KPX SMP 출처·자체 실측 전 가정값 명시 추가.
+- **검증 (`simulator/tests/check_v8.js` → `simulator/docs/수정8_햇빛소득_검증.md`)**:
+  - 기존 33개 케이스 불변 최대 절대 차이 `0` (< 1e-6), 신규 5개 포함 38개 JS↔Python 교차검증 최대 절대 차이 `2.384185791015625e-07` (< 1e-3), `test_v10_regression.py 35` 불일치 `0`.
+  - 누진+비햇빛소득/해외 비TOU 부하 이동 `0.00 kWh` PASS, 누진+햇빛소득(`×1.0`) 부하 이동 `320.67/491.93 kWh` 전 월 비용 미증가 PASS.
+  - 용어 전수 검사 0건 PASS, Headless Chrome CDP(`dist/SC_ROI_Simulator/index.html`) 콘솔 에러 `0` 및 카드/월별 차트/1주년 현금 정산/가정·출처 탭 렌더링 확인.
+  - `build.py` 실행 후 `simulator/data/**` 및 `simulator/dist/SC_ROI_Simulator/data/**` 무변경 확인.
 
 ## 수정 7-1 요약 (선택일 차트 y축 고정, 2026-12-01)
 - **화면 (`simulator/web/app.js` + `dist/.../app.js`, 엔진·데이터 불변)**:
